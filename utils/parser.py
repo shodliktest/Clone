@@ -381,6 +381,8 @@ def _convert_doc(path: str) -> str:
         from utils.doc_reader import extract_doc_text
         txt = extract_doc_text(path)
         if txt and len(txt.strip()) > 50:
+            from utils.quiz_text import normalize_lone_labels
+            txt = normalize_lone_labels(txt)          # jadvaldan kelgan "A / matn" → "A) matn"
             txt_path = os.path.join(outdir, Path(path).stem + ".txt")
             with open(txt_path, "w", encoding="utf-8") as f:
                 f.write(txt)
@@ -562,7 +564,8 @@ def _parse_docx(path: str) -> list:
             return q
 
     # Paragraflardan
-    lines = [p.text.strip() for p in doc.paragraphs if p.text.strip()]
+    from utils.quiz_text import bold_marked_texts
+    lines = [t.strip() for t in bold_marked_texts(list(doc.paragraphs)) if t.strip()]   # qalin javob → "*A)"
 
     # FORMAT B: paragraflar ==== + # + ++++
     if _is_eq_format(lines):

@@ -75,18 +75,88 @@ def _read_txt(path: str) -> str:
     return ""
 
 
+_OPT_LINE = re.compile(r"^\s*[A-Ha-h]\s*[\).:]")
+_ALREADY_MARKED = re.compile(r"^\s*[*+#✓✔✅☑]")
+
+
+def _par_is_bold(par) -> bool:
+    """Paragrafdagi matn (≥80% belgi) qalin shriftdami (run.bold)."""
+    tot = bold = 0
+    for r in par.runs:
+        n = len(r.text.strip())
+        if not n:
+            continue
+        tot += n
+        if r.bold or (r.bold is None and getattr(r.style, "font", None) is not None and r.style.font.bold):
+            bold += n
+    return tot > 0 and bold / tot >= 0.8
+
+
+def bold_option_indices(paragraphs) -> set:
+    """Qalin shrift bilan belgilangan TO'G'RI JAVOB variantlari indekslari.
+
+    Faqat hujjat ichida qalin variantlar ulushi mantiqiy bo'lsagina (butun hujjat qalin
+    bo'lmasa: 8–60% va kamida 3 ta) qaytariladi; aks holda bo'sh — mavjud formatlarga ta'sir yo'q."""
+    opts = [i for i, p in enumerate(paragraphs) if _OPT_LINE.match(p.text) and not _ALREADY_MARKED.match(p.text)]
+    if len(opts) < 6:
+        return set()
+    bold = {i for i in opts if _par_is_bold(paragraphs[i])}
+    if len(bold) >= 3 and 0.08 <= len(bold) / len(opts) <= 0.6:
+        return bold
+    return set()
+
+
+def bold_marked_texts(paragraphs) -> list[str]:
+    """Paragraf matnlari; qalin to'g'ri javob variantlari '*' prefiksi bilan."""
+    flags = bold_option_indices(paragraphs)
+    return [("*" + p.text.lstrip()) if i in flags else p.text for i, p in enumerate(paragraphs)]
+
+
+_LONE_LABEL = re.compile(r"^\s*([A-Ha-h])\s*$")
+_LONE_NUM = re.compile(r"^\s*(\d{1,4})\s*$")
+
+
+def normalize_lone_labels(text: str) -> str:
+    """Jadvaldan keluvchi shakl: harf/raqam alohida qatorda, matn keyingi qatorda
+         1 / savol / A / #javob / B / javob ...   →   1. savol / A) #javob / B) javob
+    Faqat A va B yolg'iz harf qatorlari kamida 5 tadan bo'lsa ishlaydi (boshqa hujjatlarga tegmaydi)."""
+    lines = text.split("\n")
+    na = sum(1 for l in lines if l.strip() in ("A", "a"))
+    nb = sum(1 for l in lines if l.strip() in ("B", "b"))
+    if na < 5 or nb < 5:
+        return text
+    out: list[str] = []
+    i = 0
+    while i < len(lines):
+        l = lines[i]
+        m, n = _LONE_LABEL.match(l), _LONE_NUM.match(l)
+        if m or n:
+            j = i + 1
+            while j < len(lines) and not lines[j].strip():
+                j += 1
+            if j < len(lines):
+                nxt = lines[j].strip()
+                if not _LONE_LABEL.match(nxt):
+                    out.append(f"{m.group(1).upper()}) {nxt}" if m else f"{n.group(1)}. {nxt}")
+                    i = j + 1
+                    continue
+        out.append(l)
+        i += 1
+    return "\n".join(out)
+
+
 def _docx_text(path: str) -> str:
     from docx import Document
     from docx.table import Table
     from docx.text.paragraph import Paragraph
 
     doc = Document(path)
-    out: list[str] = []
+    out: list = []           # str yoki Paragraph (qalin tekshiruvi uchun)
     body = doc.element.body
     for child in body.iterchildren():
         tag = child.tag.rsplit("}", 1)[-1]
         if tag == "p":
-            out.append(Paragraph(child, doc).text)
+            out.append(Paragraph(child, doc))
         elif tag == "tbl":
             tbl = Table(child, doc)
             for row in tbl.rows:
@@ -97,7 +167,17 @@ def _docx_text(path: str) -> str:
                         cells.append(t)
                 # Jadval qatorini alohida qatorlarga: birinchi katak — savol, qolganlari — variantlar
                 out.extend(cells)
-    return "\n".join(out)
+    pars = [x for x in out if not isinstance(x, str)]
+    flags = bold_option_indices(pars)
+    res: list[str] = []
+    k = 0
+    for x in out:
+        if isinstance(x, str):
+            res.append(x)
+        else:
+            res.append(("*" + x.text.lstrip()) if k in flags else x.text)
+            k += 1
+    return "\n".join(res)
 
 
 def _pdf_text(path: str) -> str:
@@ -155,9 +235,9 @@ def _xlsx_text(path: str) -> str:
 def extract_text(path: str) -> str:
     ext = Path(path).suffix.lower()
     if ext == ".txt":
-        return _read_txt(path)
+        return normalize_lone_labels(_read_txt(path))
     if ext == ".docx":
-        return _docx_text(path)
+        return normalize_lone_labels(_docx_text(path))
     if ext == ".pdf":
         return _pdf_text(path)
     if ext in (".xlsx", ".xlsm"):
@@ -241,6 +321,16 @@ def _finish(cur: dict, report: dict) -> dict | None:
 
     ci = None
     marked = [i for i, mk in enumerate(cur["marks"]) if mk]
+    kinds = cur.get("kinds") or {}
+    if len(opts) >= 3 and len(marked) == len(opts) and kinds:
+        # HAMMA variantda belgi bor ("A.+40 B.+60 ..." — "+" matnning o'zi): bu signal emas.
+        # Faqat bitta variantning belgisi boshqacha bo'lsa (masalan, qalin → "*C.") o'sha tanlanadi;
+        # aks holda belgilanmagan (birinchisini to'g'ri deb OLINMAYDI).
+        from collections import Counter
+        cnt = Counter(kinds.get(i, "") for i in marked)
+        common, _n = cnt.most_common(1)[0]
+        odd = [i for i in marked if kinds.get(i, "") != common]
+        marked = odd if len(odd) == 1 else []
     if len(marked) >= 1:
         ci = marked[0]
     if ci is None and cur.get("hint"):
@@ -363,9 +453,11 @@ def parse_quiz_text(text: str) -> tuple[list[dict], dict]:
         raw_line = l.strip()
 
         # A) Boshidagi to'g'ri javob belgisi (===, ==, *, +, #, ✅, ✔, ✓ va h.k.)
+        kind = ""
         mp = _MARK_PREFIX_PATTERN.match(raw_line)
         if mp:
             is_marked = True
+            kind += "p" + mp.group(0).strip()
             raw_line = raw_line[mp.end():].strip()
 
         mo = _OPT_START.match(raw_line)
@@ -376,16 +468,19 @@ def parse_quiz_text(text: str) -> tuple[list[dict], dict]:
             body_mp = _MARK_PREFIX_PATTERN.match(body)
             if body_mp:
                 is_marked = True
+                kind += "b" + body_mp.group(0).strip()
                 body = body[body_mp.end():].strip()
 
             # C) Variant oxiridagi belgi: A) Toshkent *
             body_ms = _MARK_SUFFIX.search(body)
             if body_ms:
                 is_marked = True
+                kind += "s" + body_ms.group(0).strip()
                 body = body[:body_ms.start()].strip()
 
             cur["opts"].append(body)
             cur["marks"].append(is_marked)
+            cur.setdefault("kinds", {})[len(cur["opts"]) - 1] = kind
             mode = "opt"
             continue
 

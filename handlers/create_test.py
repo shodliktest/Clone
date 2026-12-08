@@ -1177,8 +1177,9 @@ async def apply_serial(cb: CallbackQuery, state: FSMContext):
         if q.get("_marked"):
             continue
         opts = q.get("options", [])
-        if opts and idx < len(opts):
-            q["correct"] = opts[idx]
+        if opts and 0 <= idx < len(opts):
+            from utils.quiz_model import set_correct
+            set_correct(q, idx)          # eski correct_index qolib ketmasin
             changed += 1
     await state.update_data(questions=questions)
     await cb.message.edit_text(
@@ -1240,13 +1241,9 @@ async def do_ai_solve(cb: CallbackQuery, state: FSMContext):
         parse_mode="HTML"
     )
     try:
-        # Matnli savollar — oddiy AI
-        if has_texts:
-            questions = await _ai_solve(questions,
-                                        cb.message if not has_images else None,
-                                        explain_mode)
-
-        # Rasmli savollar — Gemini Vision
+        # Rasmli savollar — AVVAL Gemini Vision (rasmni ko'radi). Matnli yo'l
+        # rasmni ko'rmaydi, shuning uchun u faqat Vision yecha olmagan
+        # savollarga zaxira sifatida ishlaydi.
         if has_images:
             path = docx_path
             if not path or not os.path.exists(path):
@@ -1256,8 +1253,11 @@ async def do_ai_solve(cb: CallbackQuery, state: FSMContext):
                         path = tmp.name
                     fi = await cb.message.bot.get_file(file_id)
                     await cb.message.bot.download_file(fi.file_path, path)
-            if path and os.path.exists(path):
-                questions = await _solve_image_questions(questions, path, cb.message, explain_mode)
+            questions = await _solve_image_questions(questions, path, cb.message, explain_mode)
+
+        # Matnli savollar (+ Vision yecha olmagan rasmli savollar uchun zaxira)
+        if any(not q.get("_marked") for q in questions):
+            questions = await _ai_solve(questions, cb.message, explain_mode)
 
         await state.update_data(questions=questions)
         await state.update_data(questions=questions)
@@ -1386,6 +1386,52 @@ async def uj_back(cb: CallbackQuery, state: FSMContext):
 #   GEMINI_AI_MAX_OUTPUT=600
 # ═══════════════════════════════════════════════════════════
 
+_AI_LABEL_RE = re.compile(r"^([A-Ja-j])\s*[).:]\s*")
+
+
+def _ai_option_text(i: int, option) -> str:
+    """AI'ga yuboriladigan variant matni.
+
+    Faqat shu o'rindagi KUTILGAN label (0-o'rin -> A, 1-o'rin -> B ...) olib
+    tashlanadi. Shunda "E. coli", "H. pylori", "D. vitamini" kabi matn boshidagi
+    harf+nuqta label deb adashtirilib kesilmaydi (avval 'coli' bo'lib qolardi).
+    """
+    s = str(option if option is not None else "").strip()
+    m = _AI_LABEL_RE.match(s)
+    if m and m.group(1).upper() == chr(ord("A") + i):
+        s = s[m.end():]
+    return re.sub(r"\s+", " ", s).strip()
+
+
+def _ai_apply_answer(q: dict, ci: int, explanation: str, *, mark: bool = True) -> None:
+    """AI javobini YAGONA usulda yozadi: correct_index + 'X) matn' + belgilar.
+
+    Avval matnli yo'lda indeks, rasmli yo'lda faqat matn yozilar edi; ikkalasi
+    birga bo'lganda eski indeks yangi javobni bosib ketardi."""
+    from utils.quiz_model import set_correct
+    set_correct(q, ci)
+    q["explanation"] = explanation or ""
+    q["_ai_solved"] = True
+    if mark:
+        q["_marked"] = True
+
+
+def _image_bytes_of(q: dict, img_cache: dict) -> tuple[bytes | None, str]:
+    """Savolning rasmi: avval parserning o'zi saqlagan baytlar (_img_bytes),
+    bo'lmasa DOCX ichidagi fayl nomi (_img_file) bo'yicha."""
+    data = q.get("_img_bytes")
+    if data:
+        ext = str(q.get("_img_ext") or ".png").lstrip(".").lower() or "png"
+        mime = {"jpg": "image/jpeg", "jpeg": "image/jpeg", "png": "image/png",
+                "gif": "image/gif", "webp": "image/webp", "bmp": "image/bmp"}.get(ext, "image/png")
+        return data, mime
+    name = q.get("_img_file", "")
+    if name and name in img_cache:
+        import mimetypes
+        return img_cache[name], (mimetypes.guess_type(name)[0] or "image/jpeg")
+    return None, ""
+
+
 async def _solve_image_questions(questions: list, docx_path: str, msg, explain_mode: str = "full") -> list:
     """Rasmli savollarni Gemini 2.5 Flash bilan rasm+matn sifatida yechadi.
 
@@ -1403,16 +1449,18 @@ async def _solve_image_questions(questions: list, docx_path: str, msg, explain_m
     if not img_unmarked:
         return questions
 
+    # Rasm baytlari parserdan keladi (_img_bytes; DOCX ham, PDF ham). DOCX zip
+    # faqat zaxira: _img_file hech qachon yozilmagani uchun avval barcha rasmli
+    # savollar jim o'tkazib yuborilar edi.
     img_cache = {}
-    try:
-        with zipfile.ZipFile(docx_path) as z:
-            for name in z.namelist():
-                if "word/media/" in name:
-                    fname = os.path.basename(name)
-                    img_cache[fname] = z.read(name)
-    except Exception as e:
-        log.error(f"Rasm ajratish: {e}")
-        return questions
+    if docx_path and os.path.exists(docx_path):
+        try:
+            with zipfile.ZipFile(docx_path) as z:
+                for name in z.namelist():
+                    if "word/media/" in name:
+                        img_cache[os.path.basename(name)] = z.read(name)
+        except Exception as e:
+            log.info(f"Rasm zaxira ajratish (DOCX emas): {e}")
 
     _vexp = {
         "full": "O'zbek tilida 2-3 jumla: javob nima uchun to'g'ri ekanini tushuntiring.",
@@ -1429,11 +1477,12 @@ async def _solve_image_questions(questions: list, docx_path: str, msg, explain_m
         return "█" * f + "░" * (w - f)
 
     for n, (orig_idx, q) in enumerate(img_unmarked, 1):
-        image_bytes = img_cache.get(q.get("_img_file", ""))
+        image_bytes, mime = _image_bytes_of(q, img_cache)
         if not image_bytes:
+            log.warning(f"Vision: q={orig_idx} rasm baytlari topilmadi — o'tkazildi")
             continue
 
-        opts = [re.sub(r"^[A-Ha-h]\s*[).]\s*", "", o) for o in q.get("options", [])]
+        opts = [_ai_option_text(j, o) for j, o in enumerate(q.get("options", []))]
         prompt = (
             "Siz akademik test eksperti. Berilgan RASM va savol/variantlar asosida "
             "faqat dalilga tayangan holda javobni aniqlang. Rasmda yo'q faktni o'ylab "
@@ -1462,16 +1511,11 @@ async def _solve_image_questions(questions: list, docx_path: str, msg, explain_m
                 pass
 
         try:
-            mime = mimetypes.guess_type(q.get("_img_file", ""))[0] or "image/jpeg"
             result = await solve_image(image_bytes, mime, prompt)
             ci = int(result.get("correct_idx", -1))
             if 0 <= ci < len(opts):
-                # Preserve original option text exactly as stored in the test.
-                original_opts = q.get("options", [])
-                questions[orig_idx]["correct"] = original_opts[ci]
-                questions[orig_idx]["explanation"] = str(result.get("explanation", "") or "")
-                questions[orig_idx]["_ai_solved"] = True
-                questions[orig_idx]["_marked"] = True
+                _ai_apply_answer(questions[orig_idx], ci,
+                                 str(result.get("explanation", "") or ""))
                 solved += 1
         except Exception as e:
             log.warning(f"Gemini Vision {orig_idx} xato: {e}")
@@ -1584,7 +1628,7 @@ async def _ai_solve(questions: list, msg, explain_mode: str = "full") -> list:
             {
                 "idx": oi,
                 "q": q.get("question", ""),
-                "opts": [re.sub(r"^[A-Ha-h]\s*[).:]\s*", "", str(o)).strip() for o in q.get("options", [])],
+                "opts": [_ai_option_text(j, o) for j, o in enumerate(q.get("options", []))],
             }
             for oi, q in batch
         ]
@@ -1617,10 +1661,7 @@ async def _ai_solve(questions: list, msg, explain_mode: str = "full") -> list:
                     validated.append((oi, ci, str(item.get("explanation", "") or "")))
 
                 for oi, ci, explanation in validated:
-                    from utils.quiz_model import set_correct
-                    set_correct(questions[oi], ci)            # indeks + "X) matn" (DB va aralashtirish uchun)
-                    questions[oi]["explanation"] = explanation
-                    questions[oi]["_ai_solved"] = True
+                    _ai_apply_answer(questions[oi], ci, explanation)   # indeks + "X) matn" + _marked
                     solved += 1
                 log.info(f"AI batch {bn}/{total_batches}: provider={provider}, results={len(parsed)}, attempt={attempt}")
                 accepted = True
@@ -1642,7 +1683,7 @@ async def _ai_solve(questions: list, msg, explain_mode: str = "full") -> list:
                 one_data = [{
                     "idx": oi,
                     "q": q.get("question", ""),
-                    "opts": [re.sub(r"^[A-Ha-h]\s*[).:]\s*", "", str(o)).strip() for o in q.get("options", [])],
+                    "opts": [_ai_option_text(j, o) for j, o in enumerate(q.get("options", []))],
                 }]
                 one_prompt = "Bitta savolni yeching. Aynan shu idx uchun bitta natija qaytaring.\n\n" + json.dumps(one_data, ensure_ascii=False, separators=(",", ":"))
                 try:
@@ -1654,9 +1695,7 @@ async def _ai_solve(questions: list, msg, explain_mode: str = "full") -> list:
                     opts = q.get("options", [])
                     if not 0 <= ci < len(opts):
                         raise ValueError(f"q={oi}: correct_idx={ci}, options={len(opts)}")
-                    q["correct"] = opts[ci]
-                    q["explanation"] = str(item.get("explanation", "") or "")
-                    q["_ai_solved"] = True
+                    _ai_apply_answer(q, ci, str(item.get("explanation", "") or ""))
                     solved += 1
                     log.info(f"AI individual q={oi}: provider={provider}")
                 except Exception as e:
