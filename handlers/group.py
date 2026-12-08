@@ -1356,12 +1356,34 @@ def _spawn(coro):
 
 def _lobby_hint(lobby: dict) -> str:
     n = len(lobby["ready"])
+    if lobby.get("blocked"):
+        return ("⛔ <b>Test boshlanmaydi</b> — ruxsatsiz ishtirokchilar bor.\n"
+                "Ular ruxsat olishi yoki guruhni tark etishi kerak, so'ng «🔄 Qayta tekshirish» ni bosing.")
     if lobby.get("start_task"):
         return f"🚀 <b>Test {LOBBY_START_DELAY_SEC} soniyadan keyin boshlanadi!</b>\n✋ Ulgurmaganlar tezroq «Tayyorman» ni bosing."
     need = max(LOBBY_MIN_READY - n, 0)
     return (f"👉 Tayyor bo'lganlar «✋ Tayyorman» ni bosing.\n"
             f"⏳ Test kamida {LOBBY_MIN_READY} kishi tayyor bo'lganda boshlanadi"
             f"{f' (yana {need} kishi kerak)' if need else ''}.")
+
+
+def _blocked_block(lobby: dict) -> str:
+    """Ruxsati yo'q ishtirokchilar ro'yxati + nima qilish kerakligi."""
+    blocked = lobby.get("blocked") or {}
+    if not blocked:
+        return ""
+    try:
+        from config import ADMIN_USERNAME
+    except Exception:
+        ADMIN_USERNAME = ""
+    rows = "\n".join(f"{i}. {html.escape(n)} — <code>{u}</code>"
+                     for i, (u, n) in enumerate(list(blocked.items())[:20], 1))
+    more = f"\n<i>...va yana {len(blocked) - 20} kishi</i>" if len(blocked) > 20 else ""
+    adm  = f"@{html.escape(str(ADMIN_USERNAME))} dan ruxsat olishi" if ADMIN_USERNAME else "adminlardan ruxsat olishi"
+    return (
+        f"🚫 <b>Bu testga ruxsati yo'q ({len(blocked)} kishi):</b>\n{rows}{more}\n\n"
+        f"📩 Ular {adm} yoki <b>guruhni tark etishi</b> kerak — shunda qolganlar testni yecha oladi.\n\n"
+    )
 
 
 def _lobby_text(lobby: dict) -> str:
@@ -1382,13 +1404,16 @@ def _lobby_text(lobby: dict) -> str:
         f"━━━━━━━━━━━━━━━━━━━━━\n"
         f"✋ <b>Tayyor: {len(names)} kishi</b>\n"
         f"{rows}{more}\n\n"
+        f"{_blocked_block(lobby)}"
         f"{_lobby_hint(lobby)}"
     )
 
 
-def _lobby_kb(chat_id: int):
+def _lobby_kb(chat_id: int, lobby: Optional[dict] = None):
     b = InlineKeyboardBuilder()
     b.row(InlineKeyboardButton(text="✋ Tayyorman", callback_data=f"gl_ready_{chat_id}"))
+    if lobby and lobby.get("blocked"):
+        b.row(InlineKeyboardButton(text="🔄 Qayta tekshirish", callback_data=f"gl_recheck_{chat_id}"))
     b.row(InlineKeyboardButton(text="❌ Bekor qilish", callback_data=f"gl_cancel_{chat_id}"))
     return b.as_markup()
 
@@ -1443,7 +1468,7 @@ async def _refresh_lobby(bot, chat_id: int, lobby: dict, force: bool = False):
     try:
         await bot.edit_message_text(
             _lobby_text(lobby), chat_id=chat_id, message_id=lobby["msg_id"],
-            reply_markup=_lobby_kb(chat_id),
+            reply_markup=_lobby_kb(chat_id, lobby),
         )
     except Exception as e:
         log.debug("lobby yangilanmadi: %s", e)
@@ -1512,6 +1537,7 @@ async def _open_lobby(bot, chat_id: int, uid: int, tid: str) -> bool:
         "skipped":   len(test.get("questions", [])) - len(qs),
         "poll_time": test.get("poll_time", 30) or 30,
         "ready":     {},          # {uid_str: ko'rsatiladigan ism}
+        "blocked":   {},          # {uid_str: ism} — testga ruxsati yo'q ishtirokchilar
         "msg_id":    None,
         "last_edit": 0.0,
         "pending":   False,
@@ -1541,6 +1567,10 @@ async def _lobby_autostart(bot, chat_id: int, lobby: dict):
         return
     if _lobby_sessions.get(chat_id) is not lobby:          # bekor qilingan/yopilgan
         return
+    if lobby.get("blocked"):                               # ruxsatsiz ishtirokchi bor — boshlanmaydi
+        lobby["start_task"] = None
+        await _refresh_lobby(bot, chat_id, lobby, force=True)
+        return
     # Lobbyni shu zahoti yopamiz (await dan oldin) — test faqat bir marta boshlanadi
     _lobby_sessions.pop(chat_id, None)
     lobby["start_task"] = None                             # o'zini bekor qilib yubormaslik uchun
@@ -1564,13 +1594,68 @@ async def lobby_ready(callback: CallbackQuery):
         return await callback.answer("⌛ Bu lobby allaqachon yopilgan.", show_alert=True)
     user    = callback.from_user
     uid_str = str(user.id)
+    name    = user_display_name(user, max_len=25)
+
+    # ── Kirish nazorati: bu testga ruxsati yo'q ishtirokchi ro'yxatga olinmaydi ──
+    if not await _group_test_access(lobby["tid"], user.id, lobby["test"]):
+        lobby["ready"].pop(uid_str, None)
+        lobby["blocked"][uid_str] = name
+        _cancel_start_task(lobby)                       # avto-start to'xtaydi
+        await callback.answer("🔐 Sizda bu testga ruxsat yo'q. Ruxsat oling yoki guruhni tark eting — "
+                              "shunda qolganlar yecha oladi.", show_alert=True)
+        return await _refresh_lobby(callback.bot, chat_id, lobby, force=True)
+    lobby["blocked"].pop(uid_str, None)                 # ruxsat endi berilgan bo'lishi mumkin
+
     if uid_str in lobby["ready"]:
         return await callback.answer(f"✅ Siz allaqachon tayyorsiz! ({len(lobby['ready'])} kishi)")
-    lobby["ready"][uid_str] = user_display_name(user, max_len=25)
+    lobby["ready"][uid_str] = name
     await callback.answer(f"✅ Tayyor! Hozir {len(lobby['ready'])} kishi tayyor.")
-    if len(lobby["ready"]) >= LOBBY_MIN_READY and not lobby.get("start_task"):
-        lobby["start_task"] = _spawn(_lobby_autostart(callback.bot, chat_id, lobby))
+    _maybe_schedule_autostart(callback.bot, chat_id, lobby)
     await _refresh_lobby(callback.bot, chat_id, lobby)
+
+
+def _cancel_start_task(lobby: dict):
+    task = lobby.get("start_task")
+    if task and not task.done():
+        task.cancel()
+    lobby["start_task"] = None
+
+
+def _maybe_schedule_autostart(bot, chat_id: int, lobby: dict):
+    """Yetarli tayyor bor va ruxsatsiz ishtirokchi qolmagan bo'lsagina avto-start."""
+    if (len(lobby["ready"]) >= LOBBY_MIN_READY and not lobby.get("blocked")
+            and not lobby.get("start_task")):
+        lobby["start_task"] = _spawn(_lobby_autostart(bot, chat_id, lobby))
+
+
+@router.callback_query(F.data.startswith("gl_recheck_"))
+async def lobby_recheck(callback: CallbackQuery):
+    """'🔄 Qayta tekshirish' — ruxsat olganlar tayyorlarga o'tadi, guruhni tark etganlar olib tashlanadi."""
+    chat_id = _chat_from_cb(callback.data, "gl_recheck_")
+    lobby   = _lobby_sessions.get(chat_id) if chat_id is not None else None
+    if not lobby:
+        return await callback.answer("⌛ Bu lobby allaqachon yopilgan.", show_alert=True)
+    cleared = 0
+    for uid_str, name in list(lobby["blocked"].items()):
+        uid = int(uid_str)
+        if await _group_test_access(lobby["tid"], uid, lobby["test"]):
+            lobby["blocked"].pop(uid_str, None)
+            lobby["ready"][uid_str] = name
+            cleared += 1
+            continue
+        try:
+            member = await callback.bot.get_chat_member(chat_id, uid)
+            if member.status in ("left", "kicked"):
+                lobby["blocked"].pop(uid_str, None)
+                cleared += 1
+        except Exception as e:
+            log.debug("a'zolikni tekshirib bo'lmadi uid=%s: %s", uid, e)
+    left = len(lobby["blocked"])
+    await callback.answer(
+        f"✅ Tekshirildi. Ruxsatsiz qolgan: {left} kishi." if left else "✅ Hammasida ruxsat bor!",
+        show_alert=bool(left) and not cleared)
+    _maybe_schedule_autostart(callback.bot, chat_id, lobby)
+    await _refresh_lobby(callback.bot, chat_id, lobby, force=True)
 
 
 @router.callback_query(F.data.startswith("gl_cancel_"))

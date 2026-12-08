@@ -404,3 +404,114 @@ def test_text_leaderboard_escapes_names_and_uses_clean_names():
     assert "<x>" not in text
     assert "Shodik" in text
     assert "NoName" in text
+
+
+# ─── 3. Cheklangan test: ruxsatsiz ishtirokchi bo'lsa test boshlanmaydi ───
+OUTSIDER = 9
+
+
+def _restrict(monkeypatch, allowed):
+    allowed = set(allowed)
+
+    async def _access(tid, uid, test):
+        return uid in allowed
+
+    monkeypatch.setattr(g, "_group_test_access", _access)
+    return allowed
+
+
+def test_restricted_blocks_start_and_lists_blocked_ids(monkeypatch):
+    bot = _setup(monkeypatch)
+    _restrict(monkeypatch, {HOST, ALI, VALI})
+    monkeypatch.setattr(g, "LOBBY_START_DELAY_SEC", 0.1)
+
+    async def run():
+        await g._start_group_test(bot, CHAT, HOST, TID, "poll")
+        await g.lobby_ready(FakeCB(bot, f"gl_ready_{CHAT}", ALI, "Ali"))
+        out = FakeCB(bot, f"gl_ready_{CHAT}", OUTSIDER, "Begona")
+        await g.lobby_ready(out)
+        assert "ruxsat yo'q" in out.answers[0][0] and out.answers[0][1] is True
+        await g.lobby_ready(FakeCB(bot, f"gl_ready_{CHAT}", VALI, "Vali"))
+        lobby = g._lobby_sessions[CHAT]
+        assert str(OUTSIDER) not in lobby["ready"] and str(OUTSIDER) in lobby["blocked"]
+        assert not lobby.get("start_task")                    # 2 kishi tayyor, lekin boshlanmaydi
+        await asyncio.sleep(0.4)
+        assert CHAT in g._lobby_sessions and CHAT not in g._group_sessions
+        text = g._lobby_text(lobby)
+        assert f"<code>{OUTSIDER}</code>" in text and "Begona" in text
+        assert "guruhni tark etishi" in text and "Test boshlanmaydi" in text
+        cbs = [b.callback_data for row in g._lobby_kb(CHAT, lobby).inline_keyboard for b in row]
+        assert f"gl_recheck_{CHAT}" in cbs
+        g._lobby_sessions.clear()
+    asyncio.run(run())
+
+
+def test_restricted_starts_after_outsider_gets_permission(monkeypatch):
+    bot = _setup(monkeypatch)
+    allowed = _restrict(monkeypatch, {HOST, ALI, VALI})
+    monkeypatch.setattr(g, "LOBBY_START_DELAY_SEC", 0.1)
+
+    async def run():
+        await g._start_group_test(bot, CHAT, HOST, TID, "poll")
+        await g.lobby_ready(FakeCB(bot, f"gl_ready_{CHAT}", ALI, "Ali"))
+        await g.lobby_ready(FakeCB(bot, f"gl_ready_{CHAT}", OUTSIDER, "Begona"))
+        await g.lobby_ready(FakeCB(bot, f"gl_ready_{CHAT}", VALI, "Vali"))
+        assert not g._lobby_sessions[CHAT].get("start_task")
+        allowed.add(OUTSIDER)                                  # admin ruxsat berdi
+        cb = FakeCB(bot, f"gl_recheck_{CHAT}", ALI)
+        await g.lobby_recheck(cb)
+        lobby = g._lobby_sessions[CHAT]
+        assert not lobby["blocked"] and str(OUTSIDER) in lobby["ready"]
+        assert lobby["start_task"]
+        for _ in range(40):
+            await asyncio.sleep(0.2)
+            if CHAT in g._group_sessions:
+                break
+        assert CHAT in g._group_sessions and CHAT not in g._lobby_sessions
+        g._group_sessions.clear()
+        await _drain()
+    asyncio.run(run())
+
+
+def test_restricted_starts_after_outsider_leaves_group(monkeypatch):
+    bot = _setup(monkeypatch)
+    _restrict(monkeypatch, {HOST, ALI, VALI})
+    monkeypatch.setattr(g, "LOBBY_START_DELAY_SEC", 0.1)
+
+    async def get_member(chat_id, uid):
+        return types.SimpleNamespace(status="left" if uid == OUTSIDER else "member")
+    bot.get_chat_member = get_member
+
+    async def run():
+        await g._start_group_test(bot, CHAT, HOST, TID, "poll")
+        await g.lobby_ready(FakeCB(bot, f"gl_ready_{CHAT}", ALI, "Ali"))
+        await g.lobby_ready(FakeCB(bot, f"gl_ready_{CHAT}", VALI, "Vali"))
+        await g.lobby_ready(FakeCB(bot, f"gl_ready_{CHAT}", OUTSIDER, "Begona"))
+        assert g._lobby_sessions[CHAT]["blocked"]
+        await g.lobby_recheck(FakeCB(bot, f"gl_recheck_{CHAT}", ALI))
+        lobby = g._lobby_sessions[CHAT]
+        assert not lobby["blocked"] and lobby["start_task"]     # chiqib ketdi — qolganlar yechadi
+        for _ in range(40):
+            await asyncio.sleep(0.2)
+            if CHAT in g._group_sessions:
+                break
+        assert CHAT in g._group_sessions
+        g._group_sessions.clear()
+        await _drain()
+    asyncio.run(run())
+
+
+def test_recheck_keeps_blocked_when_still_member_without_access(monkeypatch):
+    bot = _setup(monkeypatch)
+    _restrict(monkeypatch, {HOST, ALI, VALI})
+
+    async def run():
+        await g._start_group_test(bot, CHAT, HOST, TID, "poll")
+        await g.lobby_ready(FakeCB(bot, f"gl_ready_{CHAT}", OUTSIDER, "Begona"))
+        cb = FakeCB(bot, f"gl_recheck_{CHAT}", ALI)
+        await g.lobby_recheck(cb)
+        lobby = g._lobby_sessions[CHAT]
+        assert str(OUTSIDER) in lobby["blocked"] and not lobby.get("start_task")
+        assert "1 kishi" in cb.answers[0][0]
+        g._lobby_sessions.clear()
+    asyncio.run(run())
