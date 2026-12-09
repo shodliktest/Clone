@@ -30,7 +30,7 @@ from aiogram.types import (
     InlineKeyboardButton, InlineKeyboardMarkup, ChatMemberUpdated
 )
 from aiogram.utils.keyboard import InlineKeyboardBuilder
-from aiogram.exceptions import TelegramBadRequest
+from aiogram.exceptions import TelegramBadRequest, TelegramForbiddenError
 
 from utils.ram_cache import get_test_by_id, is_test_paused, is_protect_content
 from utils.db import get_test_full, save_result
@@ -220,6 +220,86 @@ async def _deny_not_joined(bot, uid: int, chat_id: int = None, callback: Callbac
             await send_join_request(uid, not_joined, bot)
     except Exception as e:
         log.debug("join DM yuborilmadi uid=%s: %s", uid, e)
+
+
+READY_START_PARAM = "tayyor"          # t.me/<bot>?start=tayyor  → oddiy salomlashuv (handlers/start.py)
+
+
+async def _bot_started(bot, uid: int) -> bool:
+    """Foydalanuvchi botga /start bosganmi (bot unga shaxsiy yoza oladimi).
+
+    Avval bot bazasi (RAM kesh); topilmasa Telegramdan so'raymiz: start bosmagan yoki botni
+    bloklagan odamga send_chat_action 403/'chat not found' beradi. Kutilmagan xatoda
+    odamni bloklab qo'ymaymiz (True)."""
+    try:
+        from utils import ram_cache as ram
+        if ram.get_user(uid):
+            return True
+    except Exception:
+        pass
+    try:
+        await bot.send_chat_action(uid, "typing")
+        return True
+    except TelegramForbiddenError:
+        return False
+    except TelegramBadRequest as e:
+        return "chat not found" not in str(e).lower()
+    except Exception as e:
+        log.debug("bot start tekshiruvi uid=%s: %s", uid, e)
+        return True
+
+
+def _join_popup(not_joined: list) -> str:
+    """Telegram alert limiti — 200 belgi."""
+    def _t(ch):
+        t = str(ch.get("title") or "kanal")
+        return t if len(t) <= 22 else t[:21] + "…"
+    names = ", ".join(_t(c) for c in not_joined[:3])
+    if len(not_joined) > 3:
+        names += f" +{len(not_joined) - 3}"
+    text = (f"🔒 Majburiy obuna! Siz a'zo emassiz: {names}.\n"
+            f"Botga yuborilgan xabardagi tugmalar orqali a'zo bo'ling, so'ng «Tayyorman» ni qayta bosing.")
+    return text if len(text) <= 200 else text[:199] + "…"
+
+
+async def _ready_gate(callback: CallbackQuery) -> bool:
+    """«✋ Tayyorman» uchun shartlar: (1) botga /start bosgan, (2) majburiy obunaga a'zo.
+    False — foydalanuvchiga FAQAT o'ziga ko'rinadigan oyna (alert/havola) ko'rsatildi."""
+    bot, user = callback.bot, callback.from_user
+
+    # 1) Botga start bosmagan: tugma o'rniga botni ochuvchi havola (faqat shu odamga)
+    if not await _bot_started(bot, user.id):
+        try:
+            uname = (await bot.me()).username
+            await callback.answer("🤖 Avval botga o'tib /start bosing, so'ng guruhga qaytib «Tayyorman» ni bosing.",
+                                  url=f"https://t.me/{uname}?start={READY_START_PARAM}")
+        except Exception as e:
+            log.debug("start havolasi yuborilmadi: %s", e)
+            try:
+                await callback.answer("🤖 Avval botga o'tib /start bosing, so'ng guruhga qaytib «Tayyorman» ni bosing.",
+                                      show_alert=True)
+            except Exception:
+                pass
+        return False
+
+    # 2) Majburiy obuna: guruhda oyna (alert) + shaxsiy chatga havolalar
+    try:
+        from utils.force_join import user_allowed, check_user_joined, send_join_request
+        if not await user_allowed(bot, user.id):
+            not_joined = await check_user_joined(bot, user.id, use_cache=False)
+            if not_joined:
+                try:
+                    await callback.answer(_join_popup(not_joined), show_alert=True)
+                except Exception:
+                    pass
+                now = time.time()
+                if now - _join_dm_ts.get(user.id, 0) > 30:          # DM spamga aylanmasin
+                    _join_dm_ts[user.id] = now
+                    await send_join_request(user.id, not_joined, bot)
+                return False
+    except Exception as e:
+        log.warning("Tayyorman: majburiy obuna tekshiruvi ishlamadi uid=%s: %s", user.id, e)
+    return True
 
 
 async def _guarded_callback_start(callback: CallbackQuery, impl):
@@ -1592,6 +1672,8 @@ async def lobby_ready(callback: CallbackQuery):
     lobby   = _lobby_sessions.get(chat_id) if chat_id is not None else None
     if not lobby:
         return await callback.answer("⌛ Bu lobby allaqachon yopilgan.", show_alert=True)
+    if not await _ready_gate(callback):          # start bosmagan / obunasiz — ro'yxatga olinmaydi
+        return
     user    = callback.from_user
     uid_str = str(user.id)
     name    = user_display_name(user, max_len=25)
@@ -1702,7 +1784,8 @@ async def _start_group_test(bot, chat_id: int, uid: int, tid: str, mode: str, lo
     """Guruhda test chaqirish. start.py va cmd_quiz_start ishlatadi (lobby=True):
     avval "✋ Tayyorman" lobbisi ochiladi, kamida 2 kishi tayyor bo'lgach test o'zi boshlanadi.
     Scheduler lobby=False bilan chaqiradi — rejalashtirilgan test darhol boshlanadi.
-    Guruhda faqat BITTA faol test bo'lishi mumkin. Majburiy obuna guruhda TEKSHIRILMAYDI.
+    Guruhda faqat BITTA faol test bo'lishi mumkin. Majburiy obuna va botga /start «Tayyorman»
+    bosilganda tekshiriladi (_ready_gate).
     Guruhda faqat Poll rejimi bor: eski "inline" so'rovlari Poll ga aylantiriladi."""
     mode = "poll"
     if _is_busy(chat_id):

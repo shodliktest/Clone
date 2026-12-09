@@ -83,6 +83,7 @@ class FakeCB:
 
     async def answer(self, text=None, show_alert=False, **kw):
         self.answers.append((text, show_alert))
+        self.kw = kw
         return True
 
 
@@ -515,3 +516,92 @@ def test_recheck_keeps_blocked_when_still_member_without_access(monkeypatch):
         assert "1 kishi" in cb.answers[0][0]
         g._lobby_sessions.clear()
     asyncio.run(run())
+
+
+# ─── 4. «Tayyorman»: botga /start bosgan + majburiy obuna ────────────────
+from aiogram.exceptions import TelegramForbiddenError  # noqa: E402
+import utils.force_join as fj                           # noqa: E402
+
+
+def _never_started(bot, who):
+    async def send_chat_action(uid, action):
+        if uid in who:
+            raise TelegramForbiddenError(method=object(), message="Forbidden: bot can't initiate conversation with a user")
+        return True
+    bot.send_chat_action = send_chat_action
+
+
+def test_not_started_user_gets_private_start_link_and_is_not_ready(monkeypatch):
+    bot = _setup(monkeypatch)
+    _never_started(bot, {ALI})
+
+    async def run():
+        await g._start_group_test(bot, CHAT, HOST, TID, "poll")
+        cb = FakeCB(bot, f"gl_ready_{CHAT}", ALI, "Ali")
+        await g.lobby_ready(cb)
+        assert cb.kw.get("url") == "https://t.me/QuizTestBot?start=tayyor"      # faqat shu odamga (callback answer)
+        assert "/start" in cb.answers[0][0]
+        lobby = g._lobby_sessions[CHAT]
+        assert not lobby["ready"] and not lobby["blocked"]
+        # start bosgan (Telegram yozishga ruxsat beradi) odam ro'yxatga olinadi
+        await g.lobby_ready(FakeCB(bot, f"gl_ready_{CHAT}", VALI, "Vali"))
+        assert str(VALI) in lobby["ready"]
+        g._lobby_sessions.clear()
+    asyncio.run(run())
+
+
+def test_user_in_bot_database_is_considered_started(monkeypatch):
+    bot = _setup(monkeypatch)
+    _never_started(bot, {ALI})
+    from utils import ram_cache as ram
+    monkeypatch.setattr(ram, "get_user", lambda uid: {"tg_id": uid} if uid == ALI else None)
+
+    async def run():
+        assert await g._bot_started(bot, ALI) is True      # bazada bor — Telegramga so'ralmaydi
+        assert await g._bot_started(bot, VALI) is True      # (soxta bot) kutilmagan xato emas
+        g._lobby_sessions.clear()
+    asyncio.run(run())
+
+
+def test_not_subscribed_gets_popup_and_private_message(monkeypatch):
+    bot = _setup(monkeypatch)
+    dms = []
+    chans = [{"id": -100, "title": "Fan Kanali", "invite": "https://t.me/fan", "type": "channel"},
+             {"id": -101, "title": "Guruh B", "invite": "https://t.me/b", "type": "group"}]
+
+    async def allowed(b, uid):
+        return uid != ALI
+
+    async def joined(b, uid, use_cache=True):
+        return chans if uid == ALI else []
+
+    async def send_req(target, not_joined, b):
+        dms.append((target, [c["title"] for c in not_joined]))
+        return True
+
+    monkeypatch.setattr(fj, "user_allowed", allowed)
+    monkeypatch.setattr(fj, "check_user_joined", joined)
+    monkeypatch.setattr(fj, "send_join_request", send_req)
+    g._join_dm_ts.clear()
+
+    async def run():
+        await g._start_group_test(bot, CHAT, HOST, TID, "poll")
+        cb = FakeCB(bot, f"gl_ready_{CHAT}", ALI, "Ali")
+        await g.lobby_ready(cb)
+        text, alert = cb.answers[0]
+        assert alert is True and "Fan Kanali" in text and "Guruh B" in text and len(text) <= 200
+        assert dms == [(ALI, ["Fan Kanali", "Guruh B"])]               # shaxsiy chatga havolalar
+        assert not g._lobby_sessions[CHAT]["ready"]
+        # DM spam bo'lmaydi: 30 soniya ichida qayta bosganda faqat oyna
+        await g.lobby_ready(FakeCB(bot, f"gl_ready_{CHAT}", ALI, "Ali"))
+        assert len(dms) == 1
+        # Obunali odam ro'yxatga olinadi
+        await g.lobby_ready(FakeCB(bot, f"gl_ready_{CHAT}", VALI, "Vali"))
+        assert str(VALI) in g._lobby_sessions[CHAT]["ready"]
+        g._lobby_sessions.clear()
+    asyncio.run(run())
+
+
+def test_join_popup_is_within_telegram_limit():
+    many = [{"title": "Juda uzun kanal nomi " * 5} for _ in range(9)]
+    assert len(g._join_popup(many)) <= 200

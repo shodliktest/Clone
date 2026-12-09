@@ -125,7 +125,7 @@ async def cmd_start(message: Message, state: FSMContext):
         # botni ochish uchun. Ilgari bu keyingi fallback'ga tushib,
         # "WEBAPP" degan test_id sifatida Supabase'dan qidirilar edi
         # (har safar muvaffaqiyatsiz, log'ni to'ldirar edi).
-        if param.lower() == "webapp":
+        if param.lower() in ("webapp", "tayyor"):      # "tayyor" — guruh lobbisidagi «Tayyorman» havolasi
             await message.answer(welcome, reply_markup=main_kb(uid, chat_type))
             return
 
