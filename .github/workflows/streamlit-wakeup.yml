@@ -1,0 +1,49 @@
+name: Streamlit uyg'otish
+
+# Streamlit Cloud ilovasi uxlab qolmasligi uchun muntazam ochib turadi.
+on:
+  schedule:
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+
+# Bir vaqtda ikkita uyg'otish ishlamasin
+concurrency:
+  group: streamlit-wakeup
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  wakeup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      # Repo Settings → Variables ga STREAMLIT_APP_URL qo'yish mumkin; bo'lmasa standart manzil
+      APP_URL: ${{ vars.STREAMLIT_APP_URL || 'https://7ycsobbc5d3zg2ogmdcnqy.streamlit.app/' }}
+      WAKE_ATTEMPTS: '3'
+      WAKE_BOOT_SEC: '240'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Playwright va Chromium o'rnatish
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install "playwright==1.47.0"
+          python -m playwright install --with-deps chromium
+
+      - name: Ilovani uyg'otish
+        run: python scripts/wake_streamlit.py "$APP_URL"
+
+      - name: Xato bo'lsa skrinshotni saqlash
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wakeup-failure
+          path: wake-failure.png
+          if-no-files-found: ignore
+          retention-days: 7
