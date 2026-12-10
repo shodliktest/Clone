@@ -430,25 +430,14 @@ async def finish_text(callback: CallbackQuery, state: FSMContext):
                 "<code>===A) To'g'ri javob</code>"
             )
 
-        await state.update_data(
-            questions=questions,
-            text_buffer=[],
-            text_msg_ids=[],
-            upload_status_id=status.message_id
-        )
-        b_pt = InlineKeyboardBuilder()
-        for s in POLL_TIMES:
-            b_pt.add(InlineKeyboardButton(text=f"⏱ {s}s", callback_data=f"ptime_{s}"))
-        b_pt.adjust(3)
-        b_pt.row(InlineKeyboardButton(text="♾ Cheksiz", callback_data="ptime_0"))
-        await status.edit_text(
-            f"<b>✅ {len(questions)} TA SAVOL TOPILDI!</b>\n"
-            f"━━━━━━━━━━━━━━━━━━━━━━━━\n"
-            f"<i>{len(buf)} ta xabardan yig'ildi</i>\n\n"
-            f"⏱ <b>Har bir savol uchun necha soniya?</b>",
-            reply_markup=b_pt.as_markup()
-        )
-        await state.set_state(CreateTest.set_poll_time)
+        # Fayl oqimidagi bir xil bosqich: belgilanmagan savollar uchun
+        # Seryalik / AI / Admin / davom tugmalari (_continue_present). Avval bu
+        # bosqich o'tkazib yuborilar edi va belgilanmagan savollar A varianti
+        # bilan to'g'ri deb yuborilardi.
+        await state.update_data(text_buffer=[], text_msg_ids=[], upload_status_id=status.message_id)
+        unmarked = sum(1 for q in questions if not q.get("_marked"))
+        await _continue_present(callback.bot, status, state, questions, "",
+                                "Chat matni", "", unmarked, len(questions))
     except Exception as e:
         log.error(f"Text parse: {e}")
         await status.edit_text("❌ Matnni o'qishda xatolik. Formatni tekshiring.")

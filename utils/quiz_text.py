@@ -261,7 +261,11 @@ def _clean_line(s: str) -> str:
     s = _WS.sub(" ", s)
     s = s.strip()
     s = _UNSURE.sub(" ", s).strip()
-    s = _PAGE_TAIL.sub(r"\1", s)                 # "...borasiz?2" → "...borasiz?"
+    # Sahifa raqamini faqat SAVOL matnidan olamiz ("...borasiz?2" → "...borasiz?").
+    # Variant qatorida ("A) 2.14", "B) 3.14") oxirgi ".14" ondalik son — kesilmaydi.
+    core = _MARK_PREFIX_PATTERN.sub("", s, count=1)       # "===B) ..." → "B) ..."
+    if not _OPT_START.match(core):
+        s = _PAGE_TAIL.sub(r"\1", s)
     return s
 
 
