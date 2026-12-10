@@ -3,7 +3,8 @@ name: Streamlit uyg'otish
 # Streamlit Cloud ilovasi uxlab qolmasligi uchun muntazam ochib turadi.
 on:
   schedule:
-    - cron: '*/30 * * * *'
+    # :00 va :30 — GitHub'da eng band daqiqalar; kechikmasligi uchun boshqa daqiqa
+    - cron: '7,37 * * * *'
   workflow_dispatch:
 
 concurrency:
