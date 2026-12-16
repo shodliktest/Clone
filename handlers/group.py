@@ -249,22 +249,9 @@ async def _bot_started(bot, uid: int) -> bool:
         return True
 
 
-def _join_popup(not_joined: list) -> str:
-    """Telegram alert limiti — 200 belgi."""
-    def _t(ch):
-        t = str(ch.get("title") or "kanal")
-        return t if len(t) <= 22 else t[:21] + "…"
-    names = ", ".join(_t(c) for c in not_joined[:3])
-    if len(not_joined) > 3:
-        names += f" +{len(not_joined) - 3}"
-    text = (f"🔒 Majburiy obuna! Siz a'zo emassiz: {names}.\n"
-            f"Botga yuborilgan xabardagi tugmalar orqali a'zo bo'ling, so'ng «Tayyorman» ni qayta bosing.")
-    return text if len(text) <= 200 else text[:199] + "…"
-
-
 async def _ready_gate(callback: CallbackQuery) -> bool:
-    """«✋ Tayyorman» uchun shartlar: (1) botga /start bosgan, (2) majburiy obunaga a'zo.
-    False — foydalanuvchiga FAQAT o'ziga ko'rinadigan oyna (alert/havola) ko'rsatildi."""
+    """«✋ Tayyorman» uchun shart: botga /start bosgan bo'lish. Majburiy obuna bu tugmada tekshirilmaydi.
+    False — foydalanuvchiga FAQAT o'ziga ko'rinadigan havola ko'rsatildi."""
     bot, user = callback.bot, callback.from_user
 
     # 1) Botga start bosmagan: tugma o'rniga botni ochuvchi havola (faqat shu odamga)
@@ -282,23 +269,6 @@ async def _ready_gate(callback: CallbackQuery) -> bool:
                 pass
         return False
 
-    # 2) Majburiy obuna: guruhda oyna (alert) + shaxsiy chatga havolalar
-    try:
-        from utils.force_join import user_allowed, check_user_joined, send_join_request
-        if not await user_allowed(bot, user.id):
-            not_joined = await check_user_joined(bot, user.id, use_cache=False)
-            if not_joined:
-                try:
-                    await callback.answer(_join_popup(not_joined), show_alert=True)
-                except Exception:
-                    pass
-                now = time.time()
-                if now - _join_dm_ts.get(user.id, 0) > 30:          # DM spamga aylanmasin
-                    _join_dm_ts[user.id] = now
-                    await send_join_request(user.id, not_joined, bot)
-                return False
-    except Exception as e:
-        log.warning("Tayyorman: majburiy obuna tekshiruvi ishlamadi uid=%s: %s", user.id, e)
     return True
 
 

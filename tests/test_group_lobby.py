@@ -518,7 +518,7 @@ def test_recheck_keeps_blocked_when_still_member_without_access(monkeypatch):
     asyncio.run(run())
 
 
-# ─── 4. «Tayyorman»: botga /start bosgan + majburiy obuna ────────────────
+# ─── 4. «Tayyorman»: botga /start bosgan (obuna tekshirilmaydi) ────────────
 from aiogram.exceptions import TelegramForbiddenError  # noqa: E402
 import utils.force_join as fj                           # noqa: E402
 
@@ -563,45 +563,30 @@ def test_user_in_bot_database_is_considered_started(monkeypatch):
     asyncio.run(run())
 
 
-def test_not_subscribed_gets_popup_and_private_message(monkeypatch):
+def test_unsubscribed_started_user_can_press_ready(monkeypatch):
     bot = _setup(monkeypatch)
     dms = []
-    chans = [{"id": -100, "title": "Fan Kanali", "invite": "https://t.me/fan", "type": "channel"},
-             {"id": -101, "title": "Guruh B", "invite": "https://t.me/b", "type": "group"}]
-
-    async def allowed(b, uid):
-        return uid != ALI
-
-    async def joined(b, uid, use_cache=True):
-        return chans if uid == ALI else []
 
     async def send_req(target, not_joined, b):
-        dms.append((target, [c["title"] for c in not_joined]))
+        dms.append(target)
         return True
 
-    monkeypatch.setattr(fj, "user_allowed", allowed)
-    monkeypatch.setattr(fj, "check_user_joined", joined)
+    async def not_allowed(b, uid):
+        return False
+
+    async def not_joined(b, uid, use_cache=True):
+        return [{"title": "Fan Kanali", "id": -100, "invite": "https://t.me/fan", "type": "channel"}]
+
+    monkeypatch.setattr(fj, "user_allowed", not_allowed)
+    monkeypatch.setattr(fj, "check_user_joined", not_joined)
     monkeypatch.setattr(fj, "send_join_request", send_req)
-    g._join_dm_ts.clear()
 
     async def run():
         await g._start_group_test(bot, CHAT, HOST, TID, "poll")
         cb = FakeCB(bot, f"gl_ready_{CHAT}", ALI, "Ali")
         await g.lobby_ready(cb)
-        text, alert = cb.answers[0]
-        assert alert is True and "Fan Kanali" in text and "Guruh B" in text and len(text) <= 200
-        assert dms == [(ALI, ["Fan Kanali", "Guruh B"])]               # shaxsiy chatga havolalar
-        assert not g._lobby_sessions[CHAT]["ready"]
-        # DM spam bo'lmaydi: 30 soniya ichida qayta bosganda faqat oyna
-        await g.lobby_ready(FakeCB(bot, f"gl_ready_{CHAT}", ALI, "Ali"))
-        assert len(dms) == 1
-        # Obunali odam ro'yxatga olinadi
-        await g.lobby_ready(FakeCB(bot, f"gl_ready_{CHAT}", VALI, "Vali"))
-        assert str(VALI) in g._lobby_sessions[CHAT]["ready"]
+        assert not any(alert for _, alert in cb.answers)      # ogohlantiruvchi oyna yo'q
+        assert dms == []                                      # na shaxsiy chat
+        assert str(ALI) in g._lobby_sessions[CHAT]["ready"]   # obunasiz bo'lsa ham ro'yxatga olinadi
         g._lobby_sessions.clear()
     asyncio.run(run())
-
-
-def test_join_popup_is_within_telegram_limit():
-    many = [{"title": "Juda uzun kanal nomi " * 5} for _ in range(9)]
-    assert len(g._join_popup(many)) <= 200
