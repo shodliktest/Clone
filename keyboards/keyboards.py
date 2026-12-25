@@ -132,10 +132,10 @@ def test_info_kb(tid, creator_id=None, viewer_uid=None, back_cb="back_to_cats",
             InlineKeyboardButton(text="🌐 Web test", style="primary",  web_app=WebAppInfo(url=_web)),
             InlineKeyboardButton(text="📊 Quiz Poll", style="primary", callback_data=f"start_poll_{tid}"),
         )
-    b.row(InlineKeyboardButton(text="📤 Ulashish", style="primary", switch_inline_query=f"test_{tid}"))
+    b.row(InlineKeyboardButton(text="📤 Ulashish", style="danger", switch_inline_query=f"test_{tid}"))
     if is_own and not paused:
         b.row(
-            InlineKeyboardButton(text="⏸ To'xtatib qo'yish", style="primary", callback_data=f"test_pause_{tid}"),
+            InlineKeyboardButton(text="⏸ To'xtatib qo'yish", style="danger", callback_data=f"test_pause_{tid}"),
             InlineKeyboardButton(text="📊 Kim yechgan", style="primary",       callback_data=f"test_solvers_{tid}_0"),
         )
     b.row(
@@ -410,7 +410,7 @@ def mytest_settings_kb(tid, is_paused=False, is_admin=False):
         )
     b.row(
         InlineKeyboardButton(
-            text="▶️ Davom ettirish" if is_paused else "⏸ To'xtatib qo'yish", style="primary",
+            text="▶️ Davom ettirish" if is_paused else "⏸ To'xtatib qo'yish", style="success" if is_paused else "danger",
             callback_data=f"test_resume_{tid}" if is_paused else f"test_pause_{tid}"
         ),
     )
