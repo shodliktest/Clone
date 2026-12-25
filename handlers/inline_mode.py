@@ -180,12 +180,12 @@ def _make_result(test: dict, bot_username: str, demo=False) -> InlineQueryResult
             InlineKeyboardButton(text="📊 Quiz Test", style="primary", url=f"{base}?start=poll_{tid}"),
         )
         b.row(
-            InlineKeyboardButton(text="👥 Guruhda Poll Test", style="primary",
+            InlineKeyboardButton(text="👥 Guruhda Poll Test", style="success",
                 url=f"https://t.me/{bot_username}?startgroup=gpoll_{tid}"),
         )
         b.row(
             InlineKeyboardButton(
-                text="📨 Testni ulashish", style="primary",
+                text="📨 Testni ulashish", style="danger",
                 switch_inline_query=f"test_{tid}"
             )
         )

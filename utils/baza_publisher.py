@@ -479,7 +479,7 @@ async def publish_to_baza(
             )
         bld.row(
             InlineKeyboardButton(
-                text="📨 Testni ulashish", style="primary",
+                text="📨 Testni ulashish", style="danger",
                 switch_inline_query=f"test_{tid}",
             )
         )
