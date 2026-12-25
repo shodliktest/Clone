@@ -151,7 +151,7 @@ async def _warn_busy(bot, chat_id: int, callback: CallbackQuery = None):
             f"{STOP_HINT}"
         )
         b = InlineKeyboardBuilder()
-        b.row(InlineKeyboardButton(text="❌ Lobbyni bekor qilish",
+        b.row(InlineKeyboardButton(text="❌ Lobbyni bekor qilish", style="danger",
                                    callback_data=f"gl_cancel_{chat_id}"))
         markup = b.as_markup()
     else:
@@ -170,8 +170,8 @@ async def _warn_busy(bot, chat_id: int, callback: CallbackQuery = None):
         )
         b = InlineKeyboardBuilder()
         stop_cb = f"gstop_{host}" if kind == "poll" else f"gi_stop_{host}"
-        b.row(InlineKeyboardButton(text="⏹ Testni to'xtatish", callback_data=stop_cb))
-        b.row(InlineKeyboardButton(text="⏳ Yakunlanishini kutaman", callback_data="gwait"))
+        b.row(InlineKeyboardButton(text="⏹ Testni to'xtatish", style="primary", callback_data=stop_cb))
+        b.row(InlineKeyboardButton(text="⏳ Yakunlanishini kutaman", style="primary", callback_data="gwait"))
         markup = b.as_markup()
     try:
         await bot.send_message(chat_id, text, reply_markup=markup,
@@ -594,7 +594,7 @@ async def _group_start_inline_impl(callback: CallbackQuery):
 
     # Boshlanish xabari
     b = InlineKeyboardBuilder()
-    b.row(InlineKeyboardButton(text="⏹ To'xtatish", callback_data=f"gi_stop_{uid}"))
+    b.row(InlineKeyboardButton(text="⏹ To'xtatish", style="primary", callback_data=f"gi_stop_{uid}"))
     await callback.bot.send_message(
         chat_id,
         f"🚀 <b>INLINE TEST BOSHLANDI!</b>\n"
@@ -697,7 +697,7 @@ async def _run_inline_session(
             for j, opt in enumerate(opts[:6]):
                 opt_clean = _strip_label_fn(opt)
                 btns.append([InlineKeyboardButton(
-                    text=f"{labels[j]}  {opt_clean[:40]}",
+                    text=f"{labels[j]}  {opt_clean[:40]}", style="primary",
                     callback_data=f"gi_ans:{chat_id}:{i}:{j}"
                 )])
             return InlineKeyboardMarkup(inline_keyboard=btns)
@@ -1026,7 +1026,7 @@ async def _show_group_leaderboard(
     if not answers:
         b = InlineKeyboardBuilder()
         b.row(InlineKeyboardButton(
-            text="▶️ Boshlash",
+            text="▶️ Boshlash", style="success",
             url=f"https://t.me/{bot_uname}?start={tid}"
         ))
         stop_txt = "⛔ Test to'xtatildi!\n\n" if stopped_early else ""
@@ -1072,11 +1072,11 @@ async def _show_group_leaderboard(
     # ── Qayta boshlash + Ulashish tugmalari ──
     btn_kb = InlineKeyboardBuilder()
     btn_kb.row(InlineKeyboardButton(
-        text="🔄 Qayta boshlash (Poll)",
+        text="🔄 Qayta boshlash (Poll)", style="primary",
         url=f"https://t.me/{bot_uname}?startgroup=gpoll_{tid}"
     ))
     btn_kb.row(InlineKeyboardButton(
-        text="📤 Ulashish",
+        text="📤 Ulashish", style="primary",
         switch_inline_query=f"test_{tid}"
     ))
 
@@ -1270,11 +1270,11 @@ async def _send_text_leaderboard(
     b = InlineKeyboardBuilder()
     b.row(
         InlineKeyboardButton(
-            text="🔄 Yana bir marta",
+            text="🔄 Yana bir marta", style="primary",
             callback_data=f"grestart_{tid}_{mode_suffix}"
         ),
         InlineKeyboardButton(
-            text="📤 Ulashish",
+            text="📤 Ulashish", style="primary",
             switch_inline_query=f"test_{tid}"
         ),
     )
@@ -1461,10 +1461,10 @@ def _lobby_text(lobby: dict) -> str:
 
 def _lobby_kb(chat_id: int, lobby: Optional[dict] = None):
     b = InlineKeyboardBuilder()
-    b.row(InlineKeyboardButton(text="✋ Tayyorman", callback_data=f"gl_ready_{chat_id}"))
+    b.row(InlineKeyboardButton(text="✋ Tayyorman", style="primary", callback_data=f"gl_ready_{chat_id}"))
     if lobby and lobby.get("blocked"):
-        b.row(InlineKeyboardButton(text="🔄 Qayta tekshirish", callback_data=f"gl_recheck_{chat_id}"))
-    b.row(InlineKeyboardButton(text="❌ Bekor qilish", callback_data=f"gl_cancel_{chat_id}"))
+        b.row(InlineKeyboardButton(text="🔄 Qayta tekshirish", style="primary", callback_data=f"gl_recheck_{chat_id}"))
+    b.row(InlineKeyboardButton(text="❌ Bekor qilish", style="danger", callback_data=f"gl_cancel_{chat_id}"))
     return b.as_markup()
 
 
@@ -1562,7 +1562,7 @@ async def _open_lobby(bot, chat_id: int, uid: int, tid: str) -> bool:
     if not await _group_test_access(tid, uid, test):
         from config import ADMIN_USERNAME
         b = InlineKeyboardBuilder()
-        b.row(InlineKeyboardButton(text="📩 Adminga murojat", url=f"https://t.me/{ADMIN_USERNAME}"))
+        b.row(InlineKeyboardButton(text="📩 Adminga murojat", style="primary", url=f"https://t.me/{ADMIN_USERNAME}"))
         await bot.send_message(
             chat_id,
             f"🔐 <b>Kirish cheklangan</b>\n\n"
@@ -1787,7 +1787,7 @@ async def _start_group_test_impl(bot, chat_id: int, uid: int, tid: str, mode: st
     if not await _group_test_access(tid, uid, test):
         from config import ADMIN_USERNAME
         b = InlineKeyboardBuilder()
-        b.row(InlineKeyboardButton(text="📩 Adminga murojat", url=f"https://t.me/{ADMIN_USERNAME}"))
+        b.row(InlineKeyboardButton(text="📩 Adminga murojat", style="primary", url=f"https://t.me/{ADMIN_USERNAME}"))
         return await bot.send_message(
             chat_id,
             f"🔐 <b>Kirish cheklangan</b>\n\n"
@@ -1825,7 +1825,7 @@ async def _start_group_test_impl(bot, chat_id: int, uid: int, tid: str, mode: st
         except: pass
 
         b = InlineKeyboardBuilder()
-        b.row(InlineKeyboardButton(text="⏹ To\'xtatish", callback_data=f"gi_stop_{uid}"))
+        b.row(InlineKeyboardButton(text="⏹ To\'xtatish", style="primary", callback_data=f"gi_stop_{uid}"))
         diff_m  = {"easy":"🟢 Oson","medium":"🟡 O'rtacha","hard":"🔴 Qiyin","expert":"⚡ Ekspert"}
         diff_t  = diff_m.get(test.get("difficulty",""), "")
         ps      = test.get("passing_score", 60)
@@ -1877,7 +1877,7 @@ async def _start_group_test_impl(bot, chat_id: int, uid: int, tid: str, mode: st
         except: pass
 
         b = InlineKeyboardBuilder()
-        b.row(InlineKeyboardButton(text="⏹ To\'xtatish", callback_data=f"gstop_{uid}"))
+        b.row(InlineKeyboardButton(text="⏹ To\'xtatish", style="primary", callback_data=f"gstop_{uid}"))
         skipped  = len(test.get("questions", [])) - len(qs)
         skip_txt = f"\n⚠️ {skipped} ta matn savol o\'tkazildi" if skipped else ""
         diff_m  = {"easy":"🟢 Oson","medium":"🟡 O'rtacha","hard":"🔴 Qiyin","expert":"⚡ Ekspert"}
@@ -2043,7 +2043,7 @@ async def on_bot_added(event: ChatMemberUpdated):
             bot_info = await event.bot.me()
             b = InlineKeyboardBuilder()
             b.row(InlineKeyboardButton(
-                text="📚 Testlarni ko'rish",
+                text="📚 Testlarni ko'rish", style="primary",
                 url=f"https://t.me/{bot_info.username}"
             ))
             try:

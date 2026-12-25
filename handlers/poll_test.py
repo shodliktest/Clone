@@ -25,11 +25,11 @@ async def _send_no_access(callback: CallbackQuery, meta: dict):
     from config import ADMIN_USERNAME
     b = InlineKeyboardBuilder()
     b.row(InlineKeyboardButton(
-        text="📩 Adminga murojat",
+        text="📩 Adminga murojat", style="primary",
         url=f"https://t.me/{ADMIN_USERNAME}"
     ))
     b.row(InlineKeyboardButton(
-        text="🤖 Bot orqali murojat",
+        text="🤖 Bot orqali murojat", style="primary",
         callback_data="contact_admin"
     ))
     title = meta.get("title", "Bu test")
@@ -183,7 +183,7 @@ async def _start_poll_session_impl(bot, state: FSMContext, uid: int, chat_id: in
         if used >= max_att:
             from config import ADMIN_USERNAME
             b = InlineKeyboardBuilder()
-            b.row(InlineKeyboardButton(text="📩 Adminga murojat", url=f"https://t.me/{ADMIN_USERNAME}"))
+            b.row(InlineKeyboardButton(text="📩 Adminga murojat", style="primary", url=f"https://t.me/{ADMIN_USERNAME}"))
             try:
                 await bot.send_message(
                     chat_id,
@@ -222,15 +222,15 @@ async def _start_poll_session_impl(bot, state: FSMContext, uid: int, chat_id: in
         b = InlineKeyboardBuilder()
         if can_stop:
             b.row(InlineKeyboardButton(
-                text="⏹ Joriy testni to'xtatib, yangisini boshlash",
+                text="⏹ Joriy testni to'xtatib, yangisini boshlash", style="primary",
                 callback_data=f"force_start_poll_{tid}{'_link' if via_link else ''}"
             ))
         if can_stop:
             _finish_cb = ("cancel_poll"
                           if cur in (PollTest.active.state, PollTest.paused.state)
                           else "cancel_test")
-            b.row(InlineKeyboardButton(text="✅ Joriy testni yakunlash", callback_data=_finish_cb))
-        b.row(InlineKeyboardButton(text="▶️ Joriy testni davom ettirish", callback_data="noop"))
+            b.row(InlineKeyboardButton(text="✅ Joriy testni yakunlash", style="success", callback_data=_finish_cb))
+        b.row(InlineKeyboardButton(text="▶️ Joriy testni davom ettirish", style="success", callback_data="noop"))
         try:
             await bot.send_message(
                 chat_id,
@@ -366,7 +366,7 @@ async def _begin_poll(bot, state, uid, chat_id, tid, via_link=False, test=None, 
     if not qs:
         try:
             b = InlineKeyboardBuilder()
-            b.row(InlineKeyboardButton(text="▶️ Inline test", callback_data=f"start_test_{tid}"))
+            b.row(InlineKeyboardButton(text="▶️ Inline test", style="success", callback_data=f"start_test_{tid}"))
             await bot.send_message(
                 chat_id, "⚠️ Bu testda variantli savollar yo'q.",
                 reply_markup=b.as_markup()
@@ -609,8 +609,8 @@ async def _poll_timeout(bot, cid, state, expected_idx, wait_sec):
                 await state.set_state(PollTest.paused)
                 await state.update_data(ans=ans, idx=expected_idx+1, no_ans_streak=0)
                 b = InlineKeyboardBuilder()
-                b.row(InlineKeyboardButton(text="▶️ Davom etish",   callback_data="resume_poll"))
-                b.row(InlineKeyboardButton(text="⏹ Yakunlash",     callback_data="cancel_poll"))
+                b.row(InlineKeyboardButton(text="▶️ Davom etish", style="success",   callback_data="resume_poll"))
+                b.row(InlineKeyboardButton(text="⏹ Yakunlash", style="primary",     callback_data="cancel_poll"))
                 await bot.send_message(
                     cid,
                     f"⏸ <b>PAUZA</b> — {expected_idx+1}/{qs_total} savolga javob berilmadi (2 marta).",
@@ -822,9 +822,9 @@ async def _finish_poll(bot, cid, state, d):
     if is_demo:
         from config import ADMIN_USERNAME
         b = InlineKeyboardBuilder()
-        b.row(InlineKeyboardButton(text="📩 To'liq test olish",
+        b.row(InlineKeyboardButton(text="📩 To'liq test olish", style="primary",
                                    url=f"https://t.me/{ADMIN_USERNAME}"))
-        b.row(InlineKeyboardButton(text="🤖 Bot orqali murojat",
+        b.row(InlineKeyboardButton(text="🤖 Bot orqali murojat", style="primary",
                                    callback_data="contact_admin"))
         demo_text = (
             f"{result_text}\n\n"
@@ -861,7 +861,7 @@ async def _finish_retry(bot, cid, state, test, qs, scored, uid, protect):
     b = InlineKeyboardBuilder()
     if remaining:
         text += f"❌ Hali xato/belgilanmagan: <b>{len(remaining)}</b> ta (saqlandi)\n"
-        b.row(InlineKeyboardButton(text="🔁 Qolgan xatolarni yechish", callback_data=f"wr_go_{orig}"))
+        b.row(InlineKeyboardButton(text="🔁 Qolgan xatolarni yechish", style="primary", callback_data=f"wr_go_{orig}"))
     else:
         text += "\n🎉 <b>Hammasi to'g'ri!</b> Xatolar ro'yxati tozalandi."
     await bot.send_message(cid, text, reply_markup=b.as_markup() if remaining else None, protect_content=protect)

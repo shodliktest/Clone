@@ -37,17 +37,17 @@ def _menu_kb(uid: int, bot_username: str):
     link = f"https://t.me/{bot_username}?start=ref{uid}"
     b = InlineKeyboardBuilder()
     b.row(InlineKeyboardButton(
-        text="👥 Do'st chaqirish",
+        text="👥 Do'st chaqirish", style="primary",
         switch_inline_query=f"\n👋 Men bilan testlar yeching! {link}"))
-    b.row(InlineKeyboardButton(text="🔗 Havolani ko'rish",
+    b.row(InlineKeyboardButton(text="🔗 Havolani ko'rish", style="primary",
                                callback_data="coins_my_ref"))
     b.row(
-        InlineKeyboardButton(text=f"🎓 Teacher 30 kun ({C.teacher_price(30)})",
+        InlineKeyboardButton(text=f"🎓 Teacher 30 kun ({C.teacher_price(30)})", style="primary",
                              callback_data="coins_buy_t30"),
-        InlineKeyboardButton(text=f"🎓 90 kun ({C.teacher_price(90)})",
+        InlineKeyboardButton(text=f"🎓 90 kun ({C.teacher_price(90)})", style="primary",
                              callback_data="coins_buy_t90"),
     )
-    b.row(InlineKeyboardButton(text="💳 Hisob to'ldirish",
+    b.row(InlineKeyboardButton(text="💳 Hisob to'ldirish", style="primary",
                                url=f"https://t.me/{ADMIN_USERNAME}"))
     return b.as_markup()
 

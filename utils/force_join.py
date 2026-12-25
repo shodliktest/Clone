@@ -394,11 +394,11 @@ async def send_join_request(event, not_joined: list, bot):
         title  = ch['title'][:25] + "..." if len(ch['title']) > 25 else ch['title']
         if invite:
             b.row(InlineKeyboardButton(
-                text=f"{icon} {title}",
+                text=f"{icon} {title}", style="primary",
                 url=invite
             ))
     b.row(InlineKeyboardButton(
-        text="✅ A'zo bo'ldim — Tekshirish",
+        text="✅ A'zo bo'ldim — Tekshirish", style="success",
         callback_data="fj_check"
     ))
     # Qisqa matn - 4096 limitdan xavfsiz

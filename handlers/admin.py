@@ -120,7 +120,7 @@ async def _run_test_broadcast(bot, admin_message: Message, test: dict, recipient
         f"✅ 0  ❌ 0  ⏭ 0\n\n"
         f"🛑 Bekor qilish tugmasi orqali to'xtatish mumkin.",
         reply_markup=InlineKeyboardBuilder().row(
-            InlineKeyboardButton(text="🛑 E'lonni to'xtatish", callback_data=f"test_broadcast_cancel_{tid}")
+            InlineKeyboardButton(text="🛑 E'lonni to'xtatish", style="danger", callback_data=f"test_broadcast_cancel_{tid}")
         ).as_markup()
     )
 
@@ -155,7 +155,7 @@ async def _run_test_broadcast(bot, admin_message: Message, test: dict, recipient
                     f"📊 {index}/{total}\n"
                     f"✅ {ok}  ❌ {fail}  ⏭ {skipped}",
                     reply_markup=(InlineKeyboardBuilder().row(
-                        InlineKeyboardButton(text="🛑 E'lonni to'xtatish", callback_data=f"test_broadcast_cancel_{tid}")
+                        InlineKeyboardButton(text="🛑 E'lonni to'xtatish", style="danger", callback_data=f"test_broadcast_cancel_{tid}")
                     ).as_markup() if not job.get('cancelled') else None)
                 )
             except Exception:
@@ -175,8 +175,8 @@ async def _run_test_broadcast(bot, admin_message: Message, test: dict, recipient
             f"⏭ O'tkazildi: <b>{skipped}</b>\n"
             f"📊 Jarayon: <b>{ok + fail}/{total}</b>",
             reply_markup=InlineKeyboardBuilder().row(
-                InlineKeyboardButton(text="📢 Yana e'lon", callback_data=f"test_announce_{tid}"),
-                InlineKeyboardButton(text="⬅️ Test", callback_data=f"adm_test_{tid}")
+                InlineKeyboardButton(text="📢 Yana e'lon", style="primary", callback_data=f"test_announce_{tid}"),
+                InlineKeyboardButton(text="⬅️ Test", style="primary", callback_data=f"adm_test_{tid}")
             ).as_markup()
         )
     except Exception:
@@ -249,11 +249,11 @@ async def admin_premium(callback: CallbackQuery):
         if len(rows) > 30: lines.append(f"\n… yana {len(rows)-30} ta")
     else: lines.append("<i>Faol Premium ID yo‘q</i>")
     b=InlineKeyboardBuilder()
-    b.row(InlineKeyboardButton(text="➕ Premium berish",callback_data="premium_add"))
-    b.row(InlineKeyboardButton(text="➕ Muddatni uzaytirish",callback_data="premium_extend"))
-    b.row(InlineKeyboardButton(text="❌ Premiumni bekor qilish",callback_data="premium_revoke"))
-    b.row(InlineKeyboardButton(text="🔄 Yangilash",callback_data="admin_premium"))
-    b.row(InlineKeyboardButton(text="⬅️ Admin panel",callback_data="admin_panel"))
+    b.row(InlineKeyboardButton(text="➕ Premium berish", style="success",callback_data="premium_add"))
+    b.row(InlineKeyboardButton(text="➕ Muddatni uzaytirish", style="success",callback_data="premium_extend"))
+    b.row(InlineKeyboardButton(text="❌ Premiumni bekor qilish", style="danger",callback_data="premium_revoke"))
+    b.row(InlineKeyboardButton(text="🔄 Yangilash", style="primary",callback_data="admin_premium"))
+    b.row(InlineKeyboardButton(text="⬅️ Admin panel", style="primary",callback_data="admin_panel"))
     await callback.message.edit_text("\n".join(lines),reply_markup=b.as_markup())
 
 
@@ -375,7 +375,7 @@ async def admin_stats(callback: CallbackQuery):
 
     text += "━━━━━━━━━━━━━━━━━━━━━━━━"
     b = InlineKeyboardBuilder()
-    b.row(InlineKeyboardButton(text="⬅️ Admin panel", callback_data="admin_panel"))
+    b.row(InlineKeyboardButton(text="⬅️ Admin panel", style="primary", callback_data="admin_panel"))
     try: await callback.message.edit_text(text, reply_markup=b.as_markup())
     except TelegramBadRequest: await callback.message.answer(text, reply_markup=b.as_markup())
 
@@ -414,16 +414,16 @@ async def _show_users_page(msg, page=0, edit=False):
         blk   = "🚫" if u.get("is_blocked") else ""
         text += f"{blk}👤 <b>{name}</b> | 📋{total_t} | ⭐{avg}%\n"
         b.row(InlineKeyboardButton(
-            text=f"{'🚫' if u.get('is_blocked') else '👤'} {name} — {total_t} test",
+            text=f"{'🚫' if u.get('is_blocked') else '👤'} {name} — {total_t} test", style="primary",
             callback_data=f"adm_user_{uid}"
         ))
     nav = []
     if page > 0:
-        nav.append(InlineKeyboardButton(text="◀️", callback_data=f"adm_users_p{page-1}"))
+        nav.append(InlineKeyboardButton(text="◀️", style="primary", callback_data=f"adm_users_p{page-1}"))
     if page < total-1:
-        nav.append(InlineKeyboardButton(text="▶️", callback_data=f"adm_users_p{page+1}"))
+        nav.append(InlineKeyboardButton(text="▶️", style="success", callback_data=f"adm_users_p{page+1}"))
     if nav: b.row(*nav)
-    b.row(InlineKeyboardButton(text="⬅️ Admin", callback_data="admin_panel"))
+    b.row(InlineKeyboardButton(text="⬅️ Admin", style="primary", callback_data="admin_panel"))
     try:
         if edit: await msg.edit_text(text, reply_markup=b.as_markup())
         else:    await msg.answer(text, reply_markup=b.as_markup())
@@ -454,10 +454,10 @@ async def adm_user_detail(callback: CallbackQuery):
     )
     b = InlineKeyboardBuilder()
     b.row(InlineKeyboardButton(
-        text="✅ Blokdan chiqarish" if blk else "🚫 Bloklash",
+        text="✅ Blokdan chiqarish" if blk else "🚫 Bloklash", style="primary",
         callback_data=f"adm_block_{uid_str}"
     ))
-    b.row(InlineKeyboardButton(text="⬅️ Orqaga", callback_data="admin_users"))
+    b.row(InlineKeyboardButton(text="⬅️ Orqaga", style="primary", callback_data="admin_users"))
     try: await callback.message.edit_text(text, reply_markup=b.as_markup())
     except TelegramBadRequest: await callback.message.answer(text, reply_markup=b.as_markup())
 
@@ -518,21 +518,21 @@ async def adm_deleted_tests(callback: CallbackQuery):
         text += f"🗑 <b>{title_t}</b> <code>[{tid}]</code>\n"
         text += f"   👤{c_name} | 📅{created} | 👥{sc}\n\n"
         b.row(InlineKeyboardButton(
-            text=f"🗑 {title_t[:20]} [{tid}]",
+            text=f"🗑 {title_t[:20]} [{tid}]", style="danger",
             callback_data=f"adm_test_{tid}"
         ))
     nav = []
     if page > 0:
-        nav.append(InlineKeyboardButton(text="◀️", callback_data=f"adm_deleted_{page-1}"))
+        nav.append(InlineKeyboardButton(text="◀️", style="primary", callback_data=f"adm_deleted_{page-1}"))
     if page < total-1:
-        nav.append(InlineKeyboardButton(text="▶️", callback_data=f"adm_deleted_{page+1}"))
+        nav.append(InlineKeyboardButton(text="▶️", style="success", callback_data=f"adm_deleted_{page+1}"))
     if nav: b.row(*nav)
     if tests:
         b.row(InlineKeyboardButton(
-            text=f"🗑 Barchasini butunlay tozalash ({len(tests)})",
+            text=f"🗑 Barchasini butunlay tozalash ({len(tests)})", style="danger",
             callback_data="purge_ghost_all"
         ))
-    b.row(InlineKeyboardButton(text="⬅️ Orqaga", callback_data="adm_back_to_cats"))
+    b.row(InlineKeyboardButton(text="⬅️ Orqaga", style="primary", callback_data="adm_back_to_cats"))
     try: await callback.message.edit_text(text, reply_markup=b.as_markup())
     except TelegramBadRequest: await callback.message.answer(text, reply_markup=b.as_markup())
 
@@ -546,8 +546,8 @@ async def purge_ghost_all_confirm(callback: CallbackQuery):
         return await callback.answer("Tozalanadigan test yo'q.", show_alert=True)
     b = InlineKeyboardBuilder()
     b.row(
-        InlineKeyboardButton(text="✅ Ha, tozalash", callback_data="purge_ghost_all_yes"),
-        InlineKeyboardButton(text="❌ Yo'q", callback_data="adm_deleted_0"),
+        InlineKeyboardButton(text="✅ Ha, tozalash", style="success", callback_data="purge_ghost_all_yes"),
+        InlineKeyboardButton(text="❌ Yo'q", style="danger", callback_data="adm_deleted_0"),
     )
     try:
         await callback.message.edit_text(
@@ -568,7 +568,7 @@ async def purge_ghost_all_exec(callback: CallbackQuery):
     from utils.db import purge_ghost_tests
     count = await purge_ghost_tests()
     b = InlineKeyboardBuilder()
-    b.row(InlineKeyboardButton(text="⬅️ Fanlar", callback_data="adm_back_to_cats"))
+    b.row(InlineKeyboardButton(text="⬅️ Fanlar", style="primary", callback_data="adm_back_to_cats"))
     try:
         await callback.message.edit_text(
             f"✅ <b>{count} ta</b> test Supabase'dan butunlay tozalandi.\n"
@@ -584,8 +584,8 @@ async def purge_user_stats_confirm(callback: CallbackQuery):
     if not is_admin(callback.from_user.id): return
     b = InlineKeyboardBuilder()
     b.row(
-        InlineKeyboardButton(text="✅ Ha, tozalash", callback_data="purge_user_stats_yes"),
-        InlineKeyboardButton(text="❌ Yo'q", callback_data="admin_panel"),
+        InlineKeyboardButton(text="✅ Ha, tozalash", style="success", callback_data="purge_user_stats_yes"),
+        InlineKeyboardButton(text="❌ Yo'q", style="danger", callback_data="admin_panel"),
     )
     try:
         await callback.message.edit_text(
@@ -612,7 +612,7 @@ async def purge_user_stats_exec(callback: CallbackQuery):
     from utils import tg_db
     count = await tg_db.purge_all_user_stats()
     b = InlineKeyboardBuilder()
-    b.row(InlineKeyboardButton(text="⬅️ Admin", callback_data="admin_panel"))
+    b.row(InlineKeyboardButton(text="⬅️ Admin", style="primary", callback_data="admin_panel"))
     try:
         await callback.message.edit_text(
             f"✅ <b>{count} ta</b> foydalanuvchining tahlil/tarix yozuvi butunlay tozalandi.\n"
@@ -652,11 +652,11 @@ async def _show_admin_test_cats(msg, edit=False):
         stat  = " ".join(parts)
         text += f"{icon} <b>{cat}</b> — {info['total']} ta ({stat})\n"
         b.row(InlineKeyboardButton(
-            text=f"{icon} {cat} — {info['total']} ta",
+            text=f"{icon} {cat} — {info['total']} ta", style="primary",
             callback_data=f"adm_cat_{cat[:30]}_0"
         ))
-    b.row(InlineKeyboardButton(text="🌟 Hammasi", callback_data="adm_cat_ALL_0"))
-    b.row(InlineKeyboardButton(text="⬅️ Admin",   callback_data="admin_panel"))
+    b.row(InlineKeyboardButton(text="🌟 Hammasi", style="primary", callback_data="adm_cat_ALL_0"))
+    b.row(InlineKeyboardButton(text="⬅️ Admin", style="primary",   callback_data="admin_panel"))
     try:
         if edit: await msg.edit_text(text, reply_markup=b.as_markup())
         else:    await msg.answer(text, reply_markup=b.as_markup())
@@ -711,22 +711,22 @@ async def _show_adm_cat_tests(msg, cat_name, page=0, edit=False, show_deleted=Fa
             text += f" | 👤{c_name}"
         text += "\n"
         b.row(InlineKeyboardButton(
-            text=f"{icon} {title_t[:20]} [{tid}]",
+            text=f"{icon} {title_t[:20]} [{tid}]", style="primary",
             callback_data=f"adm_test_{tid}"
         ))
 
     nav = []
     if page > 0:
-        nav.append(InlineKeyboardButton(text="◀️", callback_data=f"adm_cat_{cat_name}_{page-1}"))
+        nav.append(InlineKeyboardButton(text="◀️", style="primary", callback_data=f"adm_cat_{cat_name}_{page-1}"))
     if page < total-1:
-        nav.append(InlineKeyboardButton(text="▶️", callback_data=f"adm_cat_{cat_name}_{page+1}"))
+        nav.append(InlineKeyboardButton(text="▶️", style="success", callback_data=f"adm_cat_{cat_name}_{page+1}"))
     if nav: b.row(*nav)
     if deleted_count > 0:
         b.row(InlineKeyboardButton(
-            text=f"🗑 O'chirilganlar ({deleted_count})",
+            text=f"🗑 O'chirilganlar ({deleted_count})", style="danger",
             callback_data=f"adm_deleted_0"
         ))
-    b.row(InlineKeyboardButton(text="⬅️ Fanlar", callback_data="adm_back_to_cats"))
+    b.row(InlineKeyboardButton(text="⬅️ Fanlar", style="primary", callback_data="adm_back_to_cats"))
     try:
         if edit: await msg.edit_text(text, reply_markup=b.as_markup())
         else:    await msg.answer(text, reply_markup=b.as_markup())
@@ -779,27 +779,27 @@ async def adm_test_detail(callback: CallbackQuery):
     b = InlineKeyboardBuilder()
     if active:
         b.row(InlineKeyboardButton(
-            text="▶️ Davom ettirish" if paused else "⏸ To'xtatish",
+            text="▶️ Davom ettirish" if paused else "⏸ To'xtatish", style="primary",
             callback_data=f"{'test_resume' if paused else 'test_pause'}_{tid}"
         ))
         b.row(
-            InlineKeyboardButton(text="✏️ Nomini o'zgartirish", callback_data=f"edit_title_{tid}"),
+            InlineKeyboardButton(text="✏️ Nomini o'zgartirish", style="primary", callback_data=f"edit_title_{tid}"),
         )
         b.row(
-            InlineKeyboardButton(text="👥 Kim yechgan",    callback_data=f"test_solvers_{tid}_0"),
-            InlineKeyboardButton(text="⏱ Poll vaqti",      callback_data=f"edit_poll_time_{tid}"),
+            InlineKeyboardButton(text="👥 Kim yechgan", style="primary",    callback_data=f"test_solvers_{tid}_0"),
+            InlineKeyboardButton(text="⏱ Poll vaqti", style="primary",      callback_data=f"edit_poll_time_{tid}"),
         )
         # Web tahrirlash tugmasi
         from handlers.webauth import WEBAPP_URL
         from aiogram.types import WebAppInfo as _WAI
         b.row(InlineKeyboardButton(
-            text="🌐 Tahrirlash (web)",
+            text="🌐 Tahrirlash (web)", style="primary",
             web_app=_WAI(url=f"{WEBAPP_URL}/edit.html?id={tid}")      # Mini App ichida ochiladi
         ))
-        b.row(InlineKeyboardButton(text="📢 Testni e'lon qilish", callback_data=f"test_announce_{tid}"))
-        b.row(InlineKeyboardButton(text="🗑 O'chirish", callback_data=f"del_test_{tid}"))
+        b.row(InlineKeyboardButton(text="📢 Testni e'lon qilish", style="primary", callback_data=f"test_announce_{tid}"))
+        b.row(InlineKeyboardButton(text="🗑 O'chirish", style="danger", callback_data=f"del_test_{tid}"))
     cat = meta.get("category","")[:30]
-    b.row(InlineKeyboardButton(text="⬅️ Orqaga", callback_data=f"adm_cat_{cat}_0"))
+    b.row(InlineKeyboardButton(text="⬅️ Orqaga", style="primary", callback_data=f"adm_cat_{cat}_0"))
     try: await callback.message.edit_text(text, reply_markup=b.as_markup())
     except TelegramBadRequest: await callback.message.answer(text, reply_markup=b.as_markup())
 
@@ -812,8 +812,8 @@ async def del_test_confirm(callback: CallbackQuery):
     meta = ram.get_test_meta_any(tid) or {}
     b = InlineKeyboardBuilder()
     b.row(
-        InlineKeyboardButton(text="✅ Ha, butunlay o'chirish", callback_data=f"del_confirm_{tid}"),
-        InlineKeyboardButton(text="❌ Yo'q", callback_data=f"adm_test_{tid}"),
+        InlineKeyboardButton(text="✅ Ha, butunlay o'chirish", style="success", callback_data=f"del_confirm_{tid}"),
+        InlineKeyboardButton(text="❌ Yo'q", style="danger", callback_data=f"adm_test_{tid}"),
     )
     try:
         await callback.message.edit_text(
@@ -852,7 +852,7 @@ async def admin_deleted_tests(callback: CallbackQuery):
     deleted = ram.get_deleted_tests()
     if not deleted:
         b = InlineKeyboardBuilder()
-        b.row(InlineKeyboardButton(text="⬅️ Orqaga", callback_data="admin_panel"))
+        b.row(InlineKeyboardButton(text="⬅️ Orqaga", style="primary", callback_data="admin_panel"))
         try:
             await callback.message.edit_text(
                 "🗑 <b>O'chirilgan testlar</b>\n\nHozircha o'chirilgan test yo'q.",
@@ -881,14 +881,14 @@ async def admin_deleted_tests(callback: CallbackQuery):
     b = InlineKeyboardBuilder()
     for cat in sorted(cats.keys()):
         b.row(InlineKeyboardButton(
-            text=f"📂 {cat} ({len(cats[cat])})",
+            text=f"📂 {cat} ({len(cats[cat])})", style="primary",
             callback_data=f"del_cat_{cat[:30]}"
         ))
     b.row(InlineKeyboardButton(
-        text=f"🗑 Barchasini butunlay o'chirish ({len(deleted)})",
+        text=f"🗑 Barchasini butunlay o'chirish ({len(deleted)})", style="danger",
         callback_data="purge_all_deleted"
     ))
-    b.row(InlineKeyboardButton(text="⬅️ Admin", callback_data="admin_panel"))
+    b.row(InlineKeyboardButton(text="⬅️ Admin", style="primary", callback_data="admin_panel"))
     try:
         await callback.message.edit_text("\n".join(lines), reply_markup=b.as_markup())
     except TelegramBadRequest:
@@ -904,8 +904,8 @@ async def purge_all_deleted_confirm(callback: CallbackQuery):
         return await callback.answer("O'chirilgan test yo'q.", show_alert=True)
     b = InlineKeyboardBuilder()
     b.row(
-        InlineKeyboardButton(text="✅ Ha, barchasini o'chirish", callback_data="purge_all_deleted_yes"),
-        InlineKeyboardButton(text="❌ Yo'q", callback_data="admin_deleted_tests"),
+        InlineKeyboardButton(text="✅ Ha, barchasini o'chirish", style="success", callback_data="purge_all_deleted_yes"),
+        InlineKeyboardButton(text="❌ Yo'q", style="danger", callback_data="admin_deleted_tests"),
     )
     try:
         await callback.message.edit_text(
@@ -926,7 +926,7 @@ async def purge_all_deleted_exec(callback: CallbackQuery):
     from utils.db import purge_all_deleted_tests
     count = await purge_all_deleted_tests()
     b = InlineKeyboardBuilder()
-    b.row(InlineKeyboardButton(text="⬅️ Admin", callback_data="admin_panel"))
+    b.row(InlineKeyboardButton(text="⬅️ Admin", style="primary", callback_data="admin_panel"))
     try:
         await callback.message.edit_text(
             f"✅ <b>{count} ta</b> o'chirilgan test butunlay tozalandi.\n"
@@ -950,11 +950,11 @@ async def admin_deleted_cat(callback: CallbackQuery):
         tid = t.get("test_id","")
         b.row(
             InlineKeyboardButton(
-                text=f"📝 {t.get('title','?')[:30]}",
+                text=f"📝 {t.get('title','?')[:30]}", style="primary",
                 callback_data=f"del_view_{tid}"
             )
         )
-    b.row(InlineKeyboardButton(text="⬅️ Orqaga", callback_data="admin_deleted_tests"))
+    b.row(InlineKeyboardButton(text="⬅️ Orqaga", style="primary", callback_data="admin_deleted_tests"))
     lines = [f"📂 <b>{cat}</b> — o'chirilgan testlar\n"]
     for t in tests:
         lines.append(
@@ -977,12 +977,12 @@ async def admin_deleted_view(callback: CallbackQuery):
     meta = ram.get_test_meta_any(tid) or {}
     cat  = (meta.get("category") or meta.get("subject") or "Boshqa")[:30]
     b = InlineKeyboardBuilder()
-    b.row(InlineKeyboardButton(text="📄 TXT yuklab olish", callback_data=f"del_txt_{tid}"))
+    b.row(InlineKeyboardButton(text="📄 TXT yuklab olish", style="primary", callback_data=f"del_txt_{tid}"))
     b.row(
-        InlineKeyboardButton(text="♻️ Qayta tiklash",  callback_data=f"del_restore_{tid}"),
-        InlineKeyboardButton(text="🗑 Butunlay o'chir", callback_data=f"del_confirm_{tid}"),
+        InlineKeyboardButton(text="♻️ Qayta tiklash", style="primary",  callback_data=f"del_restore_{tid}"),
+        InlineKeyboardButton(text="🗑 Butunlay o'chir", style="danger", callback_data=f"del_confirm_{tid}"),
     )
-    b.row(InlineKeyboardButton(text="⬅️ Orqaga", callback_data=f"del_cat_{cat}"))
+    b.row(InlineKeyboardButton(text="⬅️ Orqaga", style="primary", callback_data=f"del_cat_{cat}"))
     try:
         await callback.message.edit_text(
             f"🗑 <b>O'chirilgan test</b>\n\n"
@@ -1106,8 +1106,8 @@ async def test_announce_preview(callback: CallbackQuery):
 
     await callback.answer()
     b = InlineKeyboardBuilder()
-    b.row(InlineKeyboardButton(text="✅ Tasdiqlash va yuborish", callback_data=f"test_announce_confirm_{tid}"))
-    b.row(InlineKeyboardButton(text="❌ Bekor qilish", callback_data=f"adm_test_{tid}"))
+    b.row(InlineKeyboardButton(text="✅ Tasdiqlash va yuborish", style="success", callback_data=f"test_announce_confirm_{tid}"))
+    b.row(InlineKeyboardButton(text="❌ Bekor qilish", style="danger", callback_data=f"adm_test_{tid}"))
     await callback.message.edit_text(
         f"📢 <b>TEST E'LONI</b>\n"
         f"━━━━━━━━━━━━━━━━━━━━━━━━\n\n"
@@ -1141,7 +1141,7 @@ async def broadcast_start(callback: CallbackQuery, state: FSMContext):
     await callback.answer()
     if not is_admin(callback.from_user.id): return
     b = InlineKeyboardBuilder()
-    b.row(InlineKeyboardButton(text="❌ Bekor", callback_data="admin_panel"))
+    b.row(InlineKeyboardButton(text="❌ Bekor", style="danger", callback_data="admin_panel"))
     try:
         await callback.message.edit_text(
             "📢 <b>BROADCAST</b>\n\nXabar yozing (HTML qo'llab-quvvatlanadi):",
@@ -1189,7 +1189,7 @@ async def _show_groups_page(msg, state: FSMContext, page: int = 0, edit: bool = 
 
     if not active_items:
         b = InlineKeyboardBuilder()
-        b.row(InlineKeyboardButton(text="⬅️ Admin", callback_data="admin_panel"))
+        b.row(InlineKeyboardButton(text="⬅️ Admin", style="primary", callback_data="admin_panel"))
         text = (
             "📣 <b>Guruh E'lon</b>\n\n"
             "⚠️ Hali hech qaysi guruh yo'q.\n"
@@ -1221,12 +1221,12 @@ async def _show_groups_page(msg, state: FSMContext, page: int = 0, edit: bool = 
     b = InlineKeyboardBuilder()
     nav = []
     if page > 0:
-        nav.append(InlineKeyboardButton(text="◀️", callback_data=f"adm_grp_p{page-1}"))
+        nav.append(InlineKeyboardButton(text="◀️", style="primary", callback_data=f"adm_grp_p{page-1}"))
     if page < total_pages - 1:
-        nav.append(InlineKeyboardButton(text="▶️", callback_data=f"adm_grp_p{page+1}"))
+        nav.append(InlineKeyboardButton(text="▶️", style="success", callback_data=f"adm_grp_p{page+1}"))
     if nav:
         b.row(*nav)
-    b.row(InlineKeyboardButton(text="❌ Bekor", callback_data="admin_panel"))
+    b.row(InlineKeyboardButton(text="❌ Bekor", style="danger", callback_data="admin_panel"))
 
     text = "\n".join(lines)
     try:
@@ -1337,8 +1337,8 @@ async def group_broadcast_send(message: Message, state: FSMContext):
     await state.clear()
 
     b = InlineKeyboardBuilder()
-    b.row(InlineKeyboardButton(text="📣 Yana e'lon", callback_data="admin_group_broadcast"))
-    b.row(InlineKeyboardButton(text="⬅️ Admin", callback_data="admin_panel"))
+    b.row(InlineKeyboardButton(text="📣 Yana e'lon", style="primary", callback_data="admin_group_broadcast"))
+    b.row(InlineKeyboardButton(text="⬅️ Admin", style="primary", callback_data="admin_panel"))
     try:
         await status.edit_text(
             f"✅ <b>Guruh E'lon tugadi</b>\n\n"
@@ -1361,7 +1361,7 @@ async def adm_flush(callback: CallbackQuery):
     )
     text = "⚡ <b>MANUAL FLUSH</b>\n━━━━━━━━━━━━━━━━━━━━━━━━\n" + "\n".join(results)
     b    = InlineKeyboardBuilder()
-    b.row(InlineKeyboardButton(text="⬅️ Admin", callback_data="admin_panel"))
+    b.row(InlineKeyboardButton(text="⬅️ Admin", style="primary", callback_data="admin_panel"))
     try: await callback.message.edit_text(text, reply_markup=b.as_markup())
     except TelegramBadRequest: await callback.message.answer(text, reply_markup=b.as_markup())
 
@@ -1377,7 +1377,7 @@ async def adm_refresh(callback: CallbackQuery):
     except Exception as e:
         text = f"❌ Sync xato: {e}"
     b = InlineKeyboardBuilder()
-    b.row(InlineKeyboardButton(text="⬅️ Admin", callback_data="admin_panel"))
+    b.row(InlineKeyboardButton(text="⬅️ Admin", style="primary", callback_data="admin_panel"))
     try: await callback.message.edit_text(text, reply_markup=b.as_markup())
     except TelegramBadRequest: await callback.message.answer(text, reply_markup=b.as_markup())
 
@@ -1413,7 +1413,7 @@ async def adm_backups(callback: CallbackQuery):
     for d in dates[:10]:
         text += f"💾 {d}\n"
     b = InlineKeyboardBuilder()
-    b.row(InlineKeyboardButton(text="⬅️ Admin", callback_data="admin_panel"))
+    b.row(InlineKeyboardButton(text="⬅️ Admin", style="primary", callback_data="admin_panel"))
     try: await callback.message.edit_text(text, reply_markup=b.as_markup())
     except TelegramBadRequest: await callback.message.answer(text, reply_markup=b.as_markup())
 
@@ -1530,7 +1530,7 @@ async def enter_forward_mode(callback: CallbackQuery):
     uid = callback.from_user.id
     _forward_mode_users.add(uid)
     b = InlineKeyboardBuilder()
-    b.row(InlineKeyboardButton(text="❌ Forward rejimdan chiqish",
+    b.row(InlineKeyboardButton(text="❌ Forward rejimdan chiqish", style="danger",
                                callback_data="exit_forward_mode"))
     try:
         await callback.message.edit_text(
@@ -1631,7 +1631,7 @@ async def forward_mode_handler(message: Message):
             return
 
         b = InlineKeyboardBuilder()
-        b.row(InlineKeyboardButton(text="❌ Rejimdan chiqish",
+        b.row(InlineKeyboardButton(text="❌ Rejimdan chiqish", style="danger",
                                    callback_data="exit_forward_mode"))
         await message.answer(
             "✅ Yuborildi. Endi screenshot va forward qilish mumkin.\n"
@@ -1662,12 +1662,12 @@ async def admin_creation_settings(callback: CallbackQuery):
     # 1. Butunlay berkitish
     if disabled:
         b.row(InlineKeyboardButton(
-            text="✅ Test yaratish YOPIQ — ochish",
+            text="✅ Test yaratish YOPIQ — ochish", style="success",
             callback_data="creation_toggle_disabled"
         ))
     else:
         b.row(InlineKeyboardButton(
-            text="🔒 Test yaratishni BERKITISH",
+            text="🔒 Test yaratishni BERKITISH", style="primary",
             callback_data="creation_toggle_disabled"
         ))
 
@@ -1675,12 +1675,12 @@ async def admin_creation_settings(callback: CallbackQuery):
     if not disabled:
         if open_all:
             b.row(InlineKeyboardButton(
-                text="✅ Hammaga OCHIQ — yopish",
+                text="✅ Hammaga OCHIQ — yopish", style="success",
                 callback_data="creation_toggle_open"
             ))
         else:
             b.row(InlineKeyboardButton(
-                text="🌐 Hammaga ochish",
+                text="🌐 Hammaga ochish", style="primary",
                 callback_data="creation_toggle_open"
             ))
 
@@ -1688,24 +1688,24 @@ async def admin_creation_settings(callback: CallbackQuery):
     if not disabled and not open_all:
         if ref_off:
             b.row(InlineKeyboardButton(
-                text="✅ Referal yaratish YOPIQ — ochish",
+                text="✅ Referal yaratish YOPIQ — ochish", style="success",
                 callback_data="creation_toggle_referal"
             ))
         else:
             b.row(InlineKeyboardButton(
-                text="🔗 Referal yaratishni berkitish",
+                text="🔗 Referal yaratishni berkitish", style="primary",
                 callback_data="creation_toggle_referal"
             ))
 
         # 4. Referal soni
         b.row(
-            InlineKeyboardButton(text="➖", callback_data="creation_refs_minus"),
-            InlineKeyboardButton(text=f"🔗 {refs_need} ta referal kerak",
+            InlineKeyboardButton(text="➖", style="primary", callback_data="creation_refs_minus"),
+            InlineKeyboardButton(text=f"🔗 {refs_need} ta referal kerak", style="primary",
                                  callback_data="noop"),
-            InlineKeyboardButton(text="➕", callback_data="creation_refs_plus"),
+            InlineKeyboardButton(text="➕", style="success", callback_data="creation_refs_plus"),
         )
 
-    b.row(InlineKeyboardButton(text="⬅️ Admin", callback_data="admin_panel"))
+    b.row(InlineKeyboardButton(text="⬅️ Admin", style="primary", callback_data="admin_panel"))
 
     status_lines = [
         "⚙️ <b>Test yaratish sozlamalari</b>\n",
@@ -1823,21 +1823,21 @@ def _fj_kb():
     en  = is_force_enabled()
     chs = get_force_channels()
     b.row(InlineKeyboardButton(
-        text="❌ O'chirish" if en else "✅ Yoqish",
+        text="❌ O'chirish" if en else "✅ Yoqish", style="primary",
         callback_data="fj_toggle"
     ))
     b.row(InlineKeyboardButton(
-        text="➕ Kanal/Guruh qo'shish",
+        text="➕ Kanal/Guruh qo'shish", style="success",
         callback_data="fj_add"
     ))
     if chs:
         for ch in chs:
             icon = "📢" if ch.get("type") == "channel" else "👥"
             b.row(InlineKeyboardButton(
-                text=f"🗑 {icon} {ch['title']}",
+                text=f"🗑 {icon} {ch['title']}", style="danger",
                 callback_data=f"fj_del_{ch['id']}"
             ))
-    b.row(InlineKeyboardButton(text="◀️ Orqaga", callback_data="admin_panel"))
+    b.row(InlineKeyboardButton(text="◀️ Orqaga", style="primary", callback_data="admin_panel"))
     return b.as_markup()
 
 
@@ -1873,7 +1873,7 @@ async def fj_add_start(callback: CallbackQuery, state: FSMContext):
     if not is_admin(callback.from_user.id): return
     await state.set_state(AdminPanel.fj_add)
     b = InlineKeyboardBuilder()
-    b.row(InlineKeyboardButton(text="❌ Bekor qilish", callback_data="admin_force_join"))
+    b.row(InlineKeyboardButton(text="❌ Bekor qilish", style="danger", callback_data="admin_force_join"))
     await callback.message.edit_text(
         "➕ <b>Kanal yoki guruh qo'shish</b>\n\n"
         "Bot shu kanal/guruhga <b>admin</b> bo'lishi kerak!\n\n"
@@ -1897,7 +1897,7 @@ async def fj_add_input(message: Message, state: FSMContext):
 
     from utils.force_join import add_channel_async
     b = InlineKeyboardBuilder()
-    b.row(InlineKeyboardButton(text="◀️ Orqaga", callback_data="admin_force_join"))
+    b.row(InlineKeyboardButton(text="◀️ Orqaga", style="primary", callback_data="admin_force_join"))
 
     try:
         chat = await message.bot.get_chat(raw)
@@ -1994,7 +1994,7 @@ async def fj_check_cb(callback: CallbackQuery):
         if _pend:
             try:
                 _un = (await callback.bot.me()).username
-                _b.row(InlineKeyboardButton(text="🚀 Testni davom ettirish",
+                _b.row(InlineKeyboardButton(text="🚀 Testni davom ettirish", style="success",
                                             url=f"https://t.me/{_un}?start={_pend}"))
             except Exception:
                 pass
@@ -2217,7 +2217,7 @@ async def _show_loops(ev, edit=False):
         # Qayta boshlash tugmasi faqat muammoli looplarda
         if status in ("error", "timeout", "cancelled", "unknown"):
             b.row(InlineKeyboardButton(
-                text=f"♻️ {label} restart",
+                text=f"♻️ {label} restart", style="primary",
                 callback_data=f"adm_loop_restart_{key}"
             ))
 
@@ -2232,8 +2232,8 @@ async def _show_loops(ev, edit=False):
         lines.append(f"  {'✅' if exists else '❌'} {expected}")
 
     b.row(
-        InlineKeyboardButton(text="🔄 Yangilash",  callback_data="adm_loops_refresh"),
-        InlineKeyboardButton(text="⬅️ Admin",      callback_data="admin_panel"),
+        InlineKeyboardButton(text="🔄 Yangilash", style="primary",  callback_data="adm_loops_refresh"),
+        InlineKeyboardButton(text="⬅️ Admin", style="primary",      callback_data="admin_panel"),
     )
 
     text = "\n".join(lines)
@@ -2282,11 +2282,11 @@ async def _show_live_root(msg, edit=False):
         "Qaysi turini ko'rmoqchisiz?"
     )
     b = InlineKeyboardBuilder()
-    b.row(InlineKeyboardButton(text=f"🤖 Quiz Live ({bot_n})", callback_data="adm_live_type:bot"))
-    b.row(InlineKeyboardButton(text=f"🌐 Web Live ({web_n})",  callback_data="adm_live_type:web"))
+    b.row(InlineKeyboardButton(text=f"🤖 Quiz Live ({bot_n})", style="primary", callback_data="adm_live_type:bot"))
+    b.row(InlineKeyboardButton(text=f"🌐 Web Live ({web_n})", style="primary",  callback_data="adm_live_type:web"))
     b.row(
-        InlineKeyboardButton(text="🔄 Yangilash", callback_data="adm_live_refresh"),
-        InlineKeyboardButton(text="⬅️ Admin",     callback_data="admin_panel"),
+        InlineKeyboardButton(text="🔄 Yangilash", style="primary", callback_data="adm_live_refresh"),
+        InlineKeyboardButton(text="⬅️ Admin", style="primary",     callback_data="admin_panel"),
     )
     await _send_or_edit(msg, text, b, edit)
 
@@ -2326,12 +2326,12 @@ async def _show_live_subjects(msg, kind: str, edit=False):
         sess_list = by_test[tid]
         title = sess_list[0].get("title", tid)
         b.row(InlineKeyboardButton(
-            text=f"📝 {title[:35]} ({len(sess_list)})",
+            text=f"📝 {title[:35]} ({len(sess_list)})", style="primary",
             callback_data=f"adm_live_subj:{kind}:{i}",
         ))
     b.row(
-        InlineKeyboardButton(text="🔄 Yangilash", callback_data=f"adm_live_type:{kind}"),
-        InlineKeyboardButton(text="⬅️ Orqaga",    callback_data="adm_live"),
+        InlineKeyboardButton(text="🔄 Yangilash", style="primary", callback_data=f"adm_live_type:{kind}"),
+        InlineKeyboardButton(text="⬅️ Orqaga", style="primary",    callback_data="adm_live"),
     )
     await _send_or_edit(msg, text, b, edit)
 
@@ -2378,8 +2378,8 @@ async def _show_live_users(msg, kind: str, idx: int, edit=False):
 
     b = InlineKeyboardBuilder()
     b.row(
-        InlineKeyboardButton(text="🔄 Yangilash", callback_data=f"adm_live_subj:{kind}:{idx}"),
-        InlineKeyboardButton(text="⬅️ Orqaga",    callback_data=f"adm_live_type:{kind}"),
+        InlineKeyboardButton(text="🔄 Yangilash", style="primary", callback_data=f"adm_live_subj:{kind}:{idx}"),
+        InlineKeyboardButton(text="⬅️ Orqaga", style="primary",    callback_data=f"adm_live_type:{kind}"),
     )
     await _send_or_edit(msg, text, b, edit)
 
@@ -2400,7 +2400,7 @@ async def adm_find_test_cb(callback: CallbackQuery, state: FSMContext):
     await callback.answer()
     if not is_admin(callback.from_user.id): return
     b = InlineKeyboardBuilder()
-    b.row(InlineKeyboardButton(text="❌ Bekor", callback_data="admin_panel"))
+    b.row(InlineKeyboardButton(text="❌ Bekor", style="danger", callback_data="admin_panel"))
     try:
         await callback.message.edit_text(
             "🔍 <b>TEST QIDIRISH</b>\n\n"
@@ -2443,8 +2443,8 @@ async def adm_find_test_input(message: Message, state: FSMContext):
 
         if not matches:
             b = InlineKeyboardBuilder()
-            b.row(InlineKeyboardButton(text="🔍 Qayta qidirish", callback_data="adm_find_test"))
-            b.row(InlineKeyboardButton(text="⬅️ Admin", callback_data="admin_panel"))
+            b.row(InlineKeyboardButton(text="🔍 Qayta qidirish", style="primary", callback_data="adm_find_test"))
+            b.row(InlineKeyboardButton(text="⬅️ Admin", style="primary", callback_data="admin_panel"))
             await message.answer(
                 f"❌ <b>Topilmadi:</b> <code>{query}</code>\n\n"
                 "Test kodi yoki sarlavha bo'yicha qidirildi.",
@@ -2500,21 +2500,21 @@ async def _show_find_results(msg, matches: list, page: int, query: str,
             f"   🆔 <code>{tid}</code>  📋 {qc} savol  👤 {creator}"
         )
         b.row(InlineKeyboardButton(
-            text=f"⚙️ {i}. {title[:22]}",
+            text=f"⚙️ {i}. {title[:22]}", style="primary",
             callback_data=f"mytest_settings_{tid}"
         ))
 
     # Nav tugmalar
     nav = []
     if page > 0:
-        nav.append(InlineKeyboardButton(text="◀️", callback_data=f"adm_find_p_{page-1}"))
+        nav.append(InlineKeyboardButton(text="◀️", style="primary", callback_data=f"adm_find_p_{page-1}"))
     if page < total_pages - 1:
-        nav.append(InlineKeyboardButton(text="▶️", callback_data=f"adm_find_p_{page+1}"))
+        nav.append(InlineKeyboardButton(text="▶️", style="success", callback_data=f"adm_find_p_{page+1}"))
     if nav:
         b.row(*nav)
     b.row(
-        InlineKeyboardButton(text="🔍 Qayta", callback_data="adm_find_test"),
-        InlineKeyboardButton(text="⬅️ Admin", callback_data="admin_panel"),
+        InlineKeyboardButton(text="🔍 Qayta", style="primary", callback_data="adm_find_test"),
+        InlineKeyboardButton(text="⬅️ Admin", style="primary", callback_data="admin_panel"),
     )
 
     text = "\n".join(lines)
@@ -2752,14 +2752,14 @@ async def adm_commands(callback: CallbackQuery):
     await callback.answer()
     b = InlineKeyboardBuilder()
     b.row(
-        InlineKeyboardButton(text="👑 Admin", callback_data="adm_cmd_admin"),
-        InlineKeyboardButton(text="👤 Foydalanuvchi", callback_data="adm_cmd_user"),
+        InlineKeyboardButton(text="👑 Admin", style="primary", callback_data="adm_cmd_admin"),
+        InlineKeyboardButton(text="👤 Foydalanuvchi", style="primary", callback_data="adm_cmd_user"),
     )
     b.row(
-        InlineKeyboardButton(text="👥 Guruh", callback_data="adm_cmd_group"),
-        InlineKeyboardButton(text="📜 Hammasi", callback_data="adm_cmd_all"),
+        InlineKeyboardButton(text="👥 Guruh", style="primary", callback_data="adm_cmd_group"),
+        InlineKeyboardButton(text="📜 Hammasi", style="primary", callback_data="adm_cmd_all"),
     )
-    b.row(InlineKeyboardButton(text="⬅️ Admin panel", callback_data="admin_panel"))
+    b.row(InlineKeyboardButton(text="⬅️ Admin panel", style="primary", callback_data="admin_panel"))
     await callback.message.edit_text(
         commands_text(None).split("\n\n<b>")[0] + "\n\nGuruh bo'yicha ko'rish uchun tanlang:",
         reply_markup=b.as_markup())
@@ -2773,8 +2773,8 @@ async def adm_commands_group(callback: CallbackQuery):
     key = callback.data[len("adm_cmd_"):]
     grp = None if key == "all" else key
     b = InlineKeyboardBuilder()
-    b.row(InlineKeyboardButton(text="⬅️ Buyruqlar", callback_data="adm_commands"))
-    b.row(InlineKeyboardButton(text="⬅️ Admin panel", callback_data="admin_panel"))
+    b.row(InlineKeyboardButton(text="⬅️ Buyruqlar", style="primary", callback_data="adm_commands"))
+    b.row(InlineKeyboardButton(text="⬅️ Admin panel", style="primary", callback_data="admin_panel"))
     await callback.message.edit_text(commands_text(grp), reply_markup=b.as_markup())
 
 
@@ -2825,14 +2825,14 @@ async def adm_archive(callback: CallbackQuery):
             f"{arch_txt}\n\n👥 Kim yechgan snapshoti: {snap}")
     b = InlineKeyboardBuilder()
     b.row(
-        InlineKeyboardButton(text="🔎 Sinov (dry)", callback_data="adm_arch_dry"),
-        InlineKeyboardButton(text="❄️ Sovutish", callback_data="adm_arch_sweep"),
+        InlineKeyboardButton(text="🔎 Sinov (dry)", style="primary", callback_data="adm_arch_dry"),
+        InlineKeyboardButton(text="❄️ Sovutish", style="primary", callback_data="adm_arch_sweep"),
     )
     b.row(
-        InlineKeyboardButton(text="📤 Testlarni yozish", callback_data="adm_arch_mirror"),
-        InlineKeyboardButton(text="🔁 Kim yechganni qurish", callback_data="adm_arch_rebuild"),
+        InlineKeyboardButton(text="📤 Testlarni yozish", style="primary", callback_data="adm_arch_mirror"),
+        InlineKeyboardButton(text="🔁 Kim yechganni qurish", style="primary", callback_data="adm_arch_rebuild"),
     )
-    b.row(InlineKeyboardButton(text="⬅️ Admin panel", callback_data="admin_panel"))
+    b.row(InlineKeyboardButton(text="⬅️ Admin panel", style="primary", callback_data="admin_panel"))
     try:
         await callback.message.edit_text(text, reply_markup=b.as_markup())
     except TelegramBadRequest:

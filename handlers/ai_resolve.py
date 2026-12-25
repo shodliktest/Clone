@@ -47,14 +47,14 @@ async def aisolve_confirm(callback: CallbackQuery):
     b = InlineKeyboardBuilder()
     if cost == 0 or bal >= cost:
         b.row(InlineKeyboardButton(
-            text=f"🤖 Boshlash ({'bepul' if cost == 0 else f'{cost} coin'})",
+            text=f"🤖 Boshlash ({'bepul' if cost == 0 else f'{cost} coin'})", style="success",
             callback_data=f"aisolve_go_{tid}"))
     else:
-        b.row(InlineKeyboardButton(text="🔗 Referal havolam (+coin)",
+        b.row(InlineKeyboardButton(text="🔗 Referal havolam (+coin)", style="primary",
                                    callback_data="coins_my_ref"))
-        b.row(InlineKeyboardButton(text="💳 Hisob to'ldirish",
+        b.row(InlineKeyboardButton(text="💳 Hisob to'ldirish", style="primary",
                                    url=f"https://t.me/{ADMIN_USERNAME}"))
-    b.row(InlineKeyboardButton(text="❌ Bekor", callback_data="aisolve_close"))
+    b.row(InlineKeyboardButton(text="❌ Bekor", style="danger", callback_data="aisolve_close"))
 
     afford = "✅" if (cost == 0 or bal >= cost) else "❌ yetarli emas"
     await callback.message.answer(

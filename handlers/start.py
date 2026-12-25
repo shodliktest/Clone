@@ -34,8 +34,8 @@ async def cmd_start(message: Message, state: FSMContext):
         if len(args) == 1:
             bot_info = await message.bot.get_me()
             b = InlineKeyboardBuilder()
-            b.row(InlineKeyboardButton(text="🤖 Botni ochish", url=f"https://t.me/{bot_info.username}"))
-            b.row(InlineKeyboardButton(text="📚 Test tanlash", switch_inline_query_current_chat=""))
+            b.row(InlineKeyboardButton(text="🤖 Botni ochish", style="primary", url=f"https://t.me/{bot_info.username}"))
+            b.row(InlineKeyboardButton(text="📚 Test tanlash", style="primary", switch_inline_query_current_chat=""))
             await message.answer(
                 f"👋 Salom, <b>{name}</b>!\n\n"
                 f"📌 <b>Guruhda test o'tkazish:</b>\n\n"
@@ -143,13 +143,13 @@ async def cmd_start(message: Message, state: FSMContext):
                 cat    = test.get("category","")
                 b = InlineKeyboardBuilder()
                 b.row(
-                    InlineKeyboardButton(text=f"▶️ Demo Inline ({demo_q} savol)",
+                    InlineKeyboardButton(text=f"▶️ Demo Inline ({demo_q} savol)", style="success",
                                          callback_data=f"start_demo_{tid}"),
-                    InlineKeyboardButton(text=f"📊 Demo Poll ({demo_q} savol)",
+                    InlineKeyboardButton(text=f"📊 Demo Poll ({demo_q} savol)", style="primary",
                                          callback_data=f"start_demopoll_{tid}"),
                 )
                 b.row(InlineKeyboardButton(
-                    text="📩 To'liq test olish",
+                    text="📩 To'liq test olish", style="primary",
                     url=f"https://t.me/{ADMIN_USERNAME}"
                 ))
                 await message.answer(
@@ -176,11 +176,11 @@ async def cmd_start(message: Message, state: FSMContext):
                 cat    = test.get("category","")
                 b = InlineKeyboardBuilder()
                 b.row(InlineKeyboardButton(
-                    text=f"📊 Demo Poll boshlash ({demo_q} savol)",
+                    text=f"📊 Demo Poll boshlash ({demo_q} savol)", style="primary",
                     callback_data=f"start_demopoll_{tid}"
                 ))
                 b.row(InlineKeyboardButton(
-                    text="📩 To'liq test olish",
+                    text="📩 To'liq test olish", style="primary",
                     url=f"https://t.me/{ADMIN_USERNAME}"
                 ))
                 cat_line = f"📁 Fan: <b>{cat}</b>\n" if cat else ""
@@ -210,7 +210,7 @@ async def cmd_start(message: Message, state: FSMContext):
                 title = test.get("title", "?")
                 b = InlineKeyboardBuilder()
                 b.row(InlineKeyboardButton(
-                    text="🌐 Web testni ochish",
+                    text="🌐 Web testni ochish", style="primary",
                     web_app=WebAppInfo(url=_web_url)
                 ))
                 await message.answer(
@@ -321,8 +321,8 @@ async def _send_help(msg, edit=False):
         "💬 <i>Muammo bo'lsa adminga murojaat:</i>"
     )
     b = InlineKeyboardBuilder()
-    b.row(InlineKeyboardButton(text="✉️ Adminga murojaat", callback_data="contact_admin"))
-    b.row(InlineKeyboardButton(text="🏠 Asosiy menyu",     callback_data="main_menu"))
+    b.row(InlineKeyboardButton(text="✉️ Adminga murojaat", style="primary", callback_data="contact_admin"))
+    b.row(InlineKeyboardButton(text="🏠 Asosiy menyu", style="primary",     callback_data="main_menu"))
     try:
         if edit: await msg.edit_text(text, reply_markup=b.as_markup())
         else:    await msg.answer(text, reply_markup=b.as_markup())
@@ -448,7 +448,7 @@ async def noop(callback: CallbackQuery):
 async def contact_admin_start(callback: CallbackQuery, state: FSMContext):
     await callback.answer()
     b = InlineKeyboardBuilder()
-    b.row(InlineKeyboardButton(text="❌ Bekor qilish", callback_data="cancel_contact"))
+    b.row(InlineKeyboardButton(text="❌ Bekor qilish", style="danger", callback_data="cancel_contact"))
     try:
         await callback.message.edit_text(
             "<b>✉️ ADMINGA MUROJAAT</b>\n\nXabaringizni yozing:",

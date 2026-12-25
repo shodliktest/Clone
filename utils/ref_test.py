@@ -118,12 +118,12 @@ async def send_referral_required_msg(
         share = (f"https://t.me/share/url?url={link}"
                  f"&text=Bu+testni+yechish+uchun+botga+qo%27shiling!")
         b.row(InlineKeyboardButton(
-            text="🔗 Mening referal havolam",
+            text="🔗 Mening referal havolam", style="primary",
             url=share
         ))
     if tid:
         b.row(InlineKeyboardButton(
-            text="🔄 Qayta tekshirish",
+            text="🔄 Qayta tekshirish", style="primary",
             callback_data=f"ref_recheck_{tid}"
         ))
 
@@ -164,9 +164,9 @@ async def handle_ref_recheck(callback, tid: str, bot_username: str):
             })
             web_url = f"{WEBAPP_URL}/web_test.html?{params}"
             bld = InlineKeyboardBuilder()
-            bld.row(InlineKeyboardButton(text="🌐 Testni boshlash", url=web_url))
+            bld.row(InlineKeyboardButton(text="🌐 Testni boshlash", style="primary", url=web_url))
             bld.row(InlineKeyboardButton(
-                text="📊 Quiz Poll",
+                text="📊 Quiz Poll", style="primary",
                 callback_data=f"start_poll_{tid}"
             ))
             await callback.message.answer(

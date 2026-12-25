@@ -194,8 +194,8 @@ async def _flush_polls(bot, cid, uid):
         if not count:
             return
         b = InlineKeyboardBuilder()
-        b.row(InlineKeyboardButton(text="✅ Tayyor",  callback_data="finish_polls"))
-        b.row(InlineKeyboardButton(text="❌ Bekor",   callback_data="cancel_create"))
+        b.row(InlineKeyboardButton(text="✅ Tayyor", style="success",  callback_data="finish_polls"))
+        b.row(InlineKeyboardButton(text="❌ Bekor", style="danger",   callback_data="cancel_create"))
         prog_text = (
             f"📥 <b>Qabul qilindi: {count} ta savol</b>\n\n"
             f"<i>Davom ettiring yoki tayyor bo'lsa bosing:</i>"
@@ -219,8 +219,8 @@ async def _flush_texts(bot, cid, uid):
         if not count:
             return
         b = InlineKeyboardBuilder()
-        b.row(InlineKeyboardButton(text="✅ Tayyor (parse qilish)", callback_data="finish_text"))
-        b.row(InlineKeyboardButton(text="❌ Bekor", callback_data="cancel_create"))
+        b.row(InlineKeyboardButton(text="✅ Tayyor (parse qilish)", style="success", callback_data="finish_text"))
+        b.row(InlineKeyboardButton(text="❌ Bekor", style="danger", callback_data="cancel_create"))
         prog_text = (
             f"📥 <b>{count} ta xabar qabul qilindi</b>\n\n"
             f"<i>Hammasi yuborgach — ✅ Tayyor bosing</i>"
@@ -253,11 +253,11 @@ async def create_start(message: Message, state: FSMContext):
         ref_link = f"https://t.me/{bot_info.username}?start=ref{uid}"
         b = InlineKeyboardBuilder()
         b.row(InlineKeyboardButton(
-            text="👥 Referal havolam",
+            text="👥 Referal havolam", style="primary",
             callback_data="show_referral"
         ))
         b.row(InlineKeyboardButton(
-            text="✉️ Adminga murojaat",
+            text="✉️ Adminga murojaat", style="primary",
             callback_data="contact_admin"
         ))
         await message.answer(
@@ -280,11 +280,11 @@ async def create_start(message: Message, state: FSMContext):
         return
     # ━━━━━━━━━━━━━━━━━━━━━━━━
     b = InlineKeyboardBuilder()
-    b.row(InlineKeyboardButton(text="📁 Fayl (TXT/PDF/DOCX)", callback_data="method_file"))
-    b.row(InlineKeyboardButton(text="💬 Chat orqali (matn)",  callback_data="method_text"))
-    b.row(InlineKeyboardButton(text="📊 QuizBot forward",     callback_data="method_poll"))
-    b.row(InlineKeyboardButton(text="📋 Anonim viktorina forward", callback_data="method_regular_poll"))
-    b.row(InlineKeyboardButton(text="❌ Bekor",               callback_data="cancel_create"))
+    b.row(InlineKeyboardButton(text="📁 Fayl (TXT/PDF/DOCX)", style="primary", callback_data="method_file"))
+    b.row(InlineKeyboardButton(text="💬 Chat orqali (matn)", style="primary",  callback_data="method_text"))
+    b.row(InlineKeyboardButton(text="📊 QuizBot forward", style="primary",     callback_data="method_poll"))
+    b.row(InlineKeyboardButton(text="📋 Anonim viktorina forward", style="primary", callback_data="method_regular_poll"))
+    b.row(InlineKeyboardButton(text="❌ Bekor", style="danger",               callback_data="cancel_create"))
     await message.answer(
         "<b>➕ TEST YARATISH</b>\n"
         "━━━━━━━━━━━━━━━━━━━━━━━━\n"
@@ -317,8 +317,8 @@ async def cb_show_referral(callback: CallbackQuery):
     stats    = get_referral_stats(uid)
     share_url = f"https://t.me/share/url?url={link}&text=Men%20bu%20botda%20testlar%20yechyapman!%20Siz%20ham%20qo'shiling%20👇"
     b = InlineKeyboardBuilder()
-    b.row(InlineKeyboardButton(text="📤 Do'stlarga ulashish", url=share_url))
-    b.row(InlineKeyboardButton(text="✉️ Adminga murojaat", callback_data="contact_admin"))
+    b.row(InlineKeyboardButton(text="📤 Do'stlarga ulashish", style="primary", url=share_url))
+    b.row(InlineKeyboardButton(text="✉️ Adminga murojaat", style="primary", callback_data="contact_admin"))
     await callback.message.edit_text(
         f"👥 <b>Referal havolangiz</b>\n"
         f"━━━━━━━━━━━━━━━━━━━━━━━━\n\n"
@@ -349,9 +349,9 @@ async def method_text(callback: CallbackQuery, state: FSMContext):
         "C) 4.14"
     )
     b = InlineKeyboardBuilder()
-    b.row(InlineKeyboardButton(text="✅ Tayyor (parse qilish)", callback_data="finish_text"))
-    b.row(InlineKeyboardButton(text="⬅️ Orqaga", callback_data="start_create"))
-    b.row(InlineKeyboardButton(text="❌ Bekor",  callback_data="cancel_create"))
+    b.row(InlineKeyboardButton(text="✅ Tayyor (parse qilish)", style="success", callback_data="finish_text"))
+    b.row(InlineKeyboardButton(text="⬅️ Orqaga", style="primary", callback_data="start_create"))
+    b.row(InlineKeyboardButton(text="❌ Bekor", style="danger",  callback_data="cancel_create"))
     await callback.message.edit_text(
         "<b>💬 MATN ORQALI YUKLASH</b>\n"
         "━━━━━━━━━━━━━━━━━━━━━━━━\n"
@@ -448,9 +448,9 @@ async def method_file(callback: CallbackQuery, state: FSMContext):
     await callback.answer()
     b = InlineKeyboardBuilder()
     for key, (_, type_name, _) in SAMPLE_TYPES.items():
-        b.add(InlineKeyboardButton(text=type_name, callback_data=f"sample_{key}"))
+        b.add(InlineKeyboardButton(text=type_name, style="primary", callback_data=f"sample_{key}"))
     b.adjust(2)
-    b.row(InlineKeyboardButton(text="❌ Bekor", callback_data="cancel_create"))
+    b.row(InlineKeyboardButton(text="❌ Bekor", style="danger", callback_data="cancel_create"))
     await callback.message.edit_text(
         "<b>📁 TEST TURINI TANLANG</b>\n"
         "━━━━━━━━━━━━━━━━━━━━━━━━\n"
@@ -482,8 +482,8 @@ async def send_sample(callback: CallbackQuery):
         )
 
     b = InlineKeyboardBuilder()
-    b.row(InlineKeyboardButton(text="⬅️ Boshqa tur",  callback_data="method_file"))
-    b.row(InlineKeyboardButton(text="❌ Bekor",        callback_data="cancel_create"))
+    b.row(InlineKeyboardButton(text="⬅️ Boshqa tur", style="primary",  callback_data="method_file"))
+    b.row(InlineKeyboardButton(text="❌ Bekor", style="danger",        callback_data="cancel_create"))
     await callback.message.edit_text(
         f"<b>📄 {type_name.upper()} FORMATI</b>\n"
         f"━━━━━━━━━━━━━━━━━━━━━━━━\n"
@@ -627,8 +627,8 @@ async def upload_files_multi_collect(message: Message, state: FSMContext):
     await _del(message.bot, message.chat.id, message.message_id)
 
     b = InlineKeyboardBuilder()
-    b.row(InlineKeyboardButton(text=f"✅ Tugatdim ({len(pending)} ta fayl)", callback_data="multi_files_done"))
-    b.row(InlineKeyboardButton(text="❌ Bekor", callback_data="cancel_create"))
+    b.row(InlineKeyboardButton(text=f"✅ Tugatdim ({len(pending)} ta fayl)", style="success", callback_data="multi_files_done"))
+    b.row(InlineKeyboardButton(text="❌ Bekor", style="danger", callback_data="cancel_create"))
     text = (
         f"📎 <b>{len(pending)} ta fayl qabul qilindi:</b>\n"
         + "\n".join(f"  • {p['file_name']}" for p in pending[-10:])
@@ -674,8 +674,8 @@ def _format_error_keyboard():
     """
     b = InlineKeyboardBuilder()
     for key, (_, type_name, _) in SAMPLE_TYPES.items():
-        b.row(InlineKeyboardButton(text=f"📄 {type_name} namunasi", callback_data=f"sample_{key}"))
-    b.row(InlineKeyboardButton(text="❌ Bekor", callback_data="cancel_create"))
+        b.row(InlineKeyboardButton(text=f"📄 {type_name} namunasi", style="primary", callback_data=f"sample_{key}"))
+    b.row(InlineKeyboardButton(text="❌ Bekor", style="danger", callback_data="cancel_create"))
     return b.as_markup()
 
 
@@ -731,11 +731,11 @@ async def upload_file(message: Message, state: FSMContext):
             )
             b = InlineKeyboardBuilder()
             b.row(InlineKeyboardButton(
-                text="✅ Ha, shu testni ishlataman",
+                text="✅ Ha, shu testni ishlataman", style="success",
                 callback_data=f"fp_use_{existing['test_id']}"
             ))
             b.row(InlineKeyboardButton(
-                text="🔄 Yo'q, qaytadan yarataman",
+                text="🔄 Yo'q, qaytadan yarataman", style="primary",
                 callback_data="fp_reparse"
             ))
             await status.edit_text(
@@ -949,8 +949,8 @@ async def _ask_multi_mode(msg, state):
     files_list = "\n".join(f"  • {f['file_name']} ({len(f['questions'])} ta savol)" for f in done)
 
     b = InlineKeyboardBuilder()
-    b.row(InlineKeyboardButton(text="📂 Alohida testlar",       callback_data="multimode_separate"))
-    b.row(InlineKeyboardButton(text="🔗 Bitta birlashtirilgan test", callback_data="multimode_merged"))
+    b.row(InlineKeyboardButton(text="📂 Alohida testlar", style="primary",       callback_data="multimode_separate"))
+    b.row(InlineKeyboardButton(text="🔗 Bitta birlashtirilgan test", style="primary", callback_data="multimode_merged"))
     await msg.answer(
         f"<b>✅ {len(done)} TA FAYL TAHLIL QILINDI</b>\n"
         f"━━━━━━━━━━━━━━━━━━━━━━━━\n"
@@ -1108,9 +1108,9 @@ async def _ask_poll_time(msg, state, q_count: int):
 
     b = InlineKeyboardBuilder()
     for s in POLL_TIMES:
-        b.add(InlineKeyboardButton(text=f"⏱ {s}s", callback_data=f"ptime_{s}"))
+        b.add(InlineKeyboardButton(text=f"⏱ {s}s", style="primary", callback_data=f"ptime_{s}"))
     b.adjust(3)
-    b.row(InlineKeyboardButton(text="♾ Cheksiz", callback_data="ptime_0"))
+    b.row(InlineKeyboardButton(text="♾ Cheksiz", style="primary", callback_data="ptime_0"))
     txt = (
         f"<b>✅ {q_count} TA SAVOL TOPILDI!</b>\n"
         f"━━━━━━━━━━━━━━━━━━━━━━━━\n"
@@ -1185,10 +1185,10 @@ async def uj_ai(cb: CallbackQuery, state: FSMContext):
     """1-bosqich: izoh turini so'raydi"""
     await cb.answer()
     b = InlineKeyboardBuilder()
-    b.row(InlineKeyboardButton(text="📖 To'liq izoh (asoslab)", callback_data="aimode_full"))
-    b.row(InlineKeyboardButton(text="✂️ Qisqa izoh",            callback_data="aimode_short"))
-    b.row(InlineKeyboardButton(text="🚫 Izohsiz (faqat javob)", callback_data="aimode_none"))
-    b.row(InlineKeyboardButton(text="⬅️ Orqaga",                callback_data="uj_back"))
+    b.row(InlineKeyboardButton(text="📖 To'liq izoh (asoslab)", style="primary", callback_data="aimode_full"))
+    b.row(InlineKeyboardButton(text="✂️ Qisqa izoh", style="primary",            callback_data="aimode_short"))
+    b.row(InlineKeyboardButton(text="🚫 Izohsiz (faqat javob)", style="danger", callback_data="aimode_none"))
+    b.row(InlineKeyboardButton(text="⬅️ Orqaga", style="primary",                callback_data="uj_back"))
     await cb.message.edit_text(
         "🤖 <b>AI BILAN YECHISH</b>\n"
         "━━━━━━━━━━━━━━━━━━━━━━━━\n"
@@ -1736,8 +1736,8 @@ async def method_poll(callback: CallbackQuery, state: FSMContext):
     await callback.answer()
     await state.update_data(questions=[], poll_time=30)
     b = InlineKeyboardBuilder()
-    b.row(InlineKeyboardButton(text="✅ Tayyor", callback_data="finish_polls"))
-    b.row(InlineKeyboardButton(text="❌ Bekor",  callback_data="cancel_create"))
+    b.row(InlineKeyboardButton(text="✅ Tayyor", style="success", callback_data="finish_polls"))
+    b.row(InlineKeyboardButton(text="❌ Bekor", style="danger",  callback_data="cancel_create"))
     await callback.message.edit_text(
         "<b>📊 QUIZBOT FORWARD</b>\n"
         "━━━━━━━━━━━━━━━━━━━━━━━━\n"
@@ -1764,8 +1764,8 @@ async def method_regular_poll(callback: CallbackQuery, state: FSMContext):
     await callback.answer()
     await state.update_data(questions=[], poll_time=30)
     b = InlineKeyboardBuilder()
-    b.row(InlineKeyboardButton(text="✅ Tayyor", callback_data="finish_polls"))
-    b.row(InlineKeyboardButton(text="❌ Bekor",  callback_data="cancel_create"))
+    b.row(InlineKeyboardButton(text="✅ Tayyor", style="success", callback_data="finish_polls"))
+    b.row(InlineKeyboardButton(text="❌ Bekor", style="danger",  callback_data="cancel_create"))
     await callback.message.edit_text(
         "<b>📋 ANONIM VIKTORINA FORWARD</b>\n"
         "━━━━━━━━━━━━━━━━━━━━━━━━\n"
@@ -2038,10 +2038,10 @@ async def finish_polls(callback: CallbackQuery, state: FSMContext):
 
     b = InlineKeyboardBuilder()
     for s in POLL_TIMES:
-        b.add(InlineKeyboardButton(text=f"⏱ {s}s", callback_data=f"ptime_{s}"))
+        b.add(InlineKeyboardButton(text=f"⏱ {s}s", style="primary", callback_data=f"ptime_{s}"))
     b.adjust(3)
-    b.row(InlineKeyboardButton(text="♾ Vaqtsiz", callback_data="ptime_0"))
-    b.row(InlineKeyboardButton(text="❌ Bekor",   callback_data="cancel_create"))
+    b.row(InlineKeyboardButton(text="♾ Vaqtsiz", style="primary", callback_data="ptime_0"))
+    b.row(InlineKeyboardButton(text="❌ Bekor", style="danger",   callback_data="cancel_create"))
     await callback.message.edit_text(
         f"<b>⏱ POLL VAQTI</b>\n"
         f"━━━━━━━━━━━━━━━━━━━━━━━━\n"
@@ -2112,7 +2112,7 @@ async def _ask_title(msg, state: FSMContext, category: str, file_name: str = "")
         clean = _re.sub(r'\s+', ' ', clean).strip()
         if clean:
             b.row(InlineKeyboardButton(
-                text=f"📄 {clean[:40]}",
+                text=f"📄 {clean[:40]}", style="primary",
                 callback_data="title_from_file"
             ))
     await state.update_data(category=category, _title_suggestion=file_name)
@@ -2216,9 +2216,9 @@ async def set_diff(callback: CallbackQuery, state: FSMContext):
     await state.update_data(difficulty=callback.data[5:])
     b = InlineKeyboardBuilder()
     for m in [15, 20, 30, 45, 60, 90, 120]:
-        b.add(InlineKeyboardButton(text=f"⏱ {m}daq", callback_data=f"tlim_{m}"))
+        b.add(InlineKeyboardButton(text=f"⏱ {m}daq", style="primary", callback_data=f"tlim_{m}"))
     b.adjust(3)
-    b.row(InlineKeyboardButton(text="♾ Cheksiz", callback_data="tlim_0"))
+    b.row(InlineKeyboardButton(text="♾ Cheksiz", style="primary", callback_data="tlim_0"))
     await callback.message.edit_text(
         "<b>⏱ UMUMIY VAQT LIMITI</b>\n"
         "━━━━━━━━━━━━━━━━━━━━━━━━\n"
@@ -2235,7 +2235,7 @@ async def set_tlim(callback: CallbackQuery, state: FSMContext):
     await state.update_data(time_limit=int(callback.data[5:]))
     b = InlineKeyboardBuilder()
     for p in [50, 60, 70, 80, 90, 100]:
-        b.add(InlineKeyboardButton(text=f"{p}%", callback_data=f"pass_{p}"))
+        b.add(InlineKeyboardButton(text=f"{p}%", style="primary", callback_data=f"pass_{p}"))
     b.adjust(3)
     await callback.message.edit_text(
         "<b>🎯 O'TISH FOIZI</b>\n"
@@ -2253,9 +2253,9 @@ async def set_pass(callback: CallbackQuery, state: FSMContext):
     await state.update_data(passing_score=int(callback.data[5:]))
     b = InlineKeyboardBuilder()
     for a in [1, 2, 3, 5, 10]:
-        b.add(InlineKeyboardButton(text=f"🔄 {a}x", callback_data=f"att_{a}"))
+        b.add(InlineKeyboardButton(text=f"🔄 {a}x", style="primary", callback_data=f"att_{a}"))
     b.adjust(3)
-    b.row(InlineKeyboardButton(text="♾ Cheksiz", callback_data="att_0"))
+    b.row(InlineKeyboardButton(text="♾ Cheksiz", style="primary", callback_data="att_0"))
     await callback.message.edit_text(
         "<b>🔄 URINISHLAR SONI</b>\n"
         "━━━━━━━━━━━━━━━━━━━━━━━━\n"
@@ -2413,9 +2413,9 @@ async def _do_save_test(callback: CallbackQuery, state: FSMContext):
         from utils.roles import can_create_public_test
         if not can_create_public_test(uid, ADMIN_IDS):
             b = InlineKeyboardBuilder()
-            b.row(InlineKeyboardButton(text="🔗 Havola orqali", callback_data="vis_link"))
-            b.row(InlineKeyboardButton(text="🔒 Shaxsiy",       callback_data="vis_private"))
-            b.row(InlineKeyboardButton(text="❌ Bekor",         callback_data="cancel_create"))
+            b.row(InlineKeyboardButton(text="🔗 Havola orqali", style="primary", callback_data="vis_link"))
+            b.row(InlineKeyboardButton(text="🔒 Shaxsiy", style="primary",       callback_data="vis_private"))
+            b.row(InlineKeyboardButton(text="❌ Bekor", style="danger",         callback_data="cancel_create"))
             await callback.message.edit_text(
                 "🔒 <b>Ommaviy test cheklangan</b>\n\n"
                 "❌ Ommaviy test yaratish faqat <b>Teacher</b> va <b>Admin</b> uchun.\n\n"

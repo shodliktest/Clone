@@ -157,19 +157,19 @@ def _user_action_kb(uid: int, current_role: str):
             continue
         if role == current_role:
             b.row(InlineKeyboardButton(
-                text=f"✅ {label} (hozirgi)",
+                text=f"✅ {label} (hozirgi)", style="success",
                 callback_data=f"ra_role:{uid}:{role}"
             ))
         else:
             b.row(InlineKeyboardButton(
-                text=label,
+                text=label, style="primary",
                 callback_data=f"ra_role:{uid}:{role}"
             ))
     b.row(
-        InlineKeyboardButton(text="🚫 Bloklash", callback_data=f"ra_block:{uid}:1"),
-        InlineKeyboardButton(text="✅ Blokdan chiq", callback_data=f"ra_block:{uid}:0"),
+        InlineKeyboardButton(text="🚫 Bloklash", style="danger", callback_data=f"ra_block:{uid}:1"),
+        InlineKeyboardButton(text="✅ Blokdan chiq", style="success", callback_data=f"ra_block:{uid}:0"),
     )
-    b.row(InlineKeyboardButton(text="❌ Yopish", callback_data="ra_close"))
+    b.row(InlineKeyboardButton(text="❌ Yopish", style="danger", callback_data="ra_close"))
     return b.as_markup()
 
 
@@ -182,7 +182,7 @@ def _duration_kb(uid: int, role: str):
             callback_data=f"ra_dur:{uid}:{role}:{key}"
         )
     b.adjust(3)
-    b.row(InlineKeyboardButton(text="❌ Bekor", callback_data="ra_close"))
+    b.row(InlineKeyboardButton(text="❌ Bekor", style="danger", callback_data="ra_close"))
     return b.as_markup()
 
 
@@ -336,10 +336,10 @@ async def cmd_resetall(message: Message, state: FSMContext):
 
     b = InlineKeyboardBuilder()
     b.row(
-        InlineKeyboardButton(text="✅ Ha, barchani student", callback_data="ra_resetall:student"),
-        InlineKeyboardButton(text="✅ Ha, barchani user",    callback_data="ra_resetall:user"),
+        InlineKeyboardButton(text="✅ Ha, barchani student", style="success", callback_data="ra_resetall:student"),
+        InlineKeyboardButton(text="✅ Ha, barchani user", style="success",    callback_data="ra_resetall:user"),
     )
-    b.row(InlineKeyboardButton(text="❌ Bekor", callback_data="ra_close"))
+    b.row(InlineKeyboardButton(text="❌ Bekor", style="danger", callback_data="ra_close"))
     await message.answer(
         "⚠️ <b>Barchani reset qilish</b>\n\n"
         "Bu barcha foydalanuvchilarning (admindan tashqari) darajasini o'zgartiradi.\n\n"
@@ -398,24 +398,24 @@ def _settings_kb() -> object:
 
     # ── Global sozlamalar ──
     b.row(InlineKeyboardButton(
-        text=f"{'✅' if open_create else '❌'} Hammaga test yaratish (shaxsiy/link)",
+        text=f"{'✅' if open_create else '❌'} Hammaga test yaratish (shaxsiy/link)", style="primary",
         callback_data="ra_toggle:open_test_creation"
     ))
 
     # ── Foydalanuvchi boshqaruvi ──
     b.row(InlineKeyboardButton(
-        text="👥 Foydalanuvchilar ro'yxati",
+        text="👥 Foydalanuvchilar ro'yxati", style="primary",
         callback_data="ra_users_list:0"
     ))
     b.row(InlineKeyboardButton(
-        text="🔍 ID bo'yicha qidirish",
+        text="🔍 ID bo'yicha qidirish", style="primary",
         callback_data="ra_search_user"
     ))
     b.row(
-        InlineKeyboardButton(text="🎓 Barchani → Student", callback_data="ra_resetall:student"),
-        InlineKeyboardButton(text="👤 Barchani → User",    callback_data="ra_resetall:user"),
+        InlineKeyboardButton(text="🎓 Barchani → Student", style="primary", callback_data="ra_resetall:student"),
+        InlineKeyboardButton(text="👤 Barchani → User", style="primary",    callback_data="ra_resetall:user"),
     )
-    b.row(InlineKeyboardButton(text="❌ Yopish", callback_data="ra_close"))
+    b.row(InlineKeyboardButton(text="❌ Yopish", style="danger", callback_data="ra_close"))
     return b.as_markup()
 
 
@@ -502,18 +502,18 @@ async def cb_users_list(callback: CallbackQuery):
         uid = u.get("telegram_id")
         nm  = u.get("name","?")[:15]
         b.row(InlineKeyboardButton(
-            text=f"{ROLE_LABELS.get(u.get('role','user'), '👤')} {nm}",
+            text=f"{ROLE_LABELS.get(u.get('role','user'), '👤')} {nm}", style="primary",
             callback_data=f"ra_user_detail:{uid}"
         ))
     # Navigatsiya
     nav = []
     if page > 0:
-        nav.append(InlineKeyboardButton(text="⬅️", callback_data=f"ra_users_list:{page-1}"))
+        nav.append(InlineKeyboardButton(text="⬅️", style="primary", callback_data=f"ra_users_list:{page-1}"))
     if (page+1)*PER < total:
-        nav.append(InlineKeyboardButton(text="➡️", callback_data=f"ra_users_list:{page+1}"))
+        nav.append(InlineKeyboardButton(text="➡️", style="primary", callback_data=f"ra_users_list:{page+1}"))
     if nav:
         b.row(*nav)
-    b.row(InlineKeyboardButton(text="⬅️ Sozlamalar", callback_data="ra_back_settings"))
+    b.row(InlineKeyboardButton(text="⬅️ Sozlamalar", style="primary", callback_data="ra_back_settings"))
     try:
         await callback.message.edit_text("\n".join(lines), reply_markup=b.as_markup())
     except Exception:

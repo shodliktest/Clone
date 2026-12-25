@@ -28,11 +28,11 @@ async def _open_webapp(message: Message):
     url = _login_url(message.from_user)
     b   = InlineKeyboardBuilder()
     b.row(InlineKeyboardButton(
-        text="🌐 Saytni ochish (Telegram ichida)",
+        text="🌐 Saytni ochish (Telegram ichida)", style="primary",
         web_app=WebAppInfo(url=url)
     ))
     b.row(InlineKeyboardButton(
-        text="🔗 Brauzerda ochish",
+        text="🔗 Brauzerda ochish", style="primary",
         url=url
     ))
     await message.answer(

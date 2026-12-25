@@ -81,22 +81,22 @@ def _tests_list_text(chat_id, title="📋 TESTLAR RO'YXATI") -> str:
 def _list_kb(chat_id) -> object:
     b = InlineKeyboardBuilder()
     b.row(InlineKeyboardButton(
-        text="▶️ Testlarni boshlash",
+        text="▶️ Testlarni boshlash", style="success",
         callback_data=f"sch_start_{chat_id}"
     ))
     b.row(
-        InlineKeyboardButton(text="➕ Test qo'shish", callback_data=f"sch_add_{chat_id}"),
-        InlineKeyboardButton(text="🗑 Tozalash",       callback_data=f"sch_clear_{chat_id}"),
+        InlineKeyboardButton(text="➕ Test qo'shish", style="success", callback_data=f"sch_add_{chat_id}"),
+        InlineKeyboardButton(text="🗑 Tozalash", style="danger",       callback_data=f"sch_clear_{chat_id}"),
     )
     sched = _schedules.get(chat_id, {})
     for tid in sched.get("tests", []):
         meta = get_test_meta(tid) or {}
         name = meta.get("title", tid)[:22]
         b.row(InlineKeyboardButton(
-            text=f"➖ {name}",
+            text=f"➖ {name}", style="primary",
             callback_data=f"sch_del_{chat_id}_{tid}"
         ))
-    b.row(InlineKeyboardButton(text="❌ Yopish", callback_data=f"sch_close_{chat_id}"))
+    b.row(InlineKeyboardButton(text="❌ Yopish", style="danger", callback_data=f"sch_close_{chat_id}"))
     return b.as_markup()
 
 
@@ -207,8 +207,8 @@ async def cmd_start_set(message: Message):
     n = len(sched["tests"])
     b = InlineKeyboardBuilder()
     b.row(
-        InlineKeyboardButton(text="▶️ Boshlash", callback_data=f"sch_start_{chat_id}"),
-        InlineKeyboardButton(text="❌ Bekor",    callback_data=f"sch_close_{chat_id}"),
+        InlineKeyboardButton(text="▶️ Boshlash", style="success", callback_data=f"sch_start_{chat_id}"),
+        InlineKeyboardButton(text="❌ Bekor", style="danger",    callback_data=f"sch_close_{chat_id}"),
     )
     await message.answer(
         f"🎯 <b>BOSHLASHGA TAYYORMISIZ?</b>\n"

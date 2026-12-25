@@ -472,14 +472,14 @@ async def publish_to_baza(
         bld = InlineKeyboardBuilder()
         if bu:
             bld.row(
-                InlineKeyboardButton(text="🌐 Web test",
+                InlineKeyboardButton(text="🌐 Web test", style="primary",
                     url=f"https://t.me/{bu}?start=webtest_{tid}"),
-                InlineKeyboardButton(text="📊 Quiz Test ",
+                InlineKeyboardButton(text="📊 Quiz Test ", style="primary",
                     url=f"https://t.me/{bu}?start=poll_{tid}"),
             )
         bld.row(
             InlineKeyboardButton(
-                text="📨 Testni ulashish",
+                text="📨 Testni ulashish", style="primary",
                 switch_inline_query=f"test_{tid}",
             )
         )

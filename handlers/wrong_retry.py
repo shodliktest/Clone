@@ -32,7 +32,7 @@ async def cmd_xatolar(message: Message, state: FSMContext):
     if not row or not row.get("wrong_count") or not row.get("test_id"):
         return await message.answer(NO_SAVED)
     b = InlineKeyboardBuilder()
-    b.row(InlineKeyboardButton(text="📊 Xatolarni Quiz Poll'da yechish",
+    b.row(InlineKeyboardButton(text="📊 Xatolarni Quiz Poll'da yechish", style="primary",
                                callback_data=f"wr_go_{row['test_id']}"))
     await message.answer(
         f"❌ <b>Xatolar ustida ishlash</b>\n\n"

@@ -29,11 +29,11 @@ async def _send_no_access(callback: CallbackQuery, meta: dict):
     from config import ADMIN_USERNAME
     b = InlineKeyboardBuilder()
     b.row(InlineKeyboardButton(
-        text="📩 Adminga murojat",
+        text="📩 Adminga murojat", style="primary",
         url=f"https://t.me/{ADMIN_USERNAME}"
     ))
     b.row(InlineKeyboardButton(
-        text="🤖 Bot orqali murojat",
+        text="🤖 Bot orqali murojat", style="primary",
         callback_data="contact_admin"
     ))
     title = meta.get("title", "Bu test")
@@ -260,7 +260,7 @@ async def _show_categories(msg, uid, edit=False):
     if not visible:
         text = "📭 <b>TESTLAR</b>\n\nHozircha ommaviy test yo'q."
         b    = InlineKeyboardBuilder()
-        b.row(InlineKeyboardButton(text="🏠 Bosh sahifa", callback_data="main_menu"))
+        b.row(InlineKeyboardButton(text="🏠 Bosh sahifa", style="primary", callback_data="main_menu"))
         try:
             if edit: await msg.edit_text(text, reply_markup=b.as_markup())
             else:    await msg.answer(text, reply_markup=b.as_markup())
@@ -289,14 +289,14 @@ async def _show_categories(msg, uid, edit=False):
         prog = f" ✅{info['solved']}/{info['count']}" if info['solved'] else f" — {info['count']} ta"
         text += f"{icon} <b>{cat}</b>{prog}\n"
         b.row(InlineKeyboardButton(
-            text=f"{icon} {cat} — {info['count']} ta",
+            text=f"{icon} {cat} — {info['count']} ta", style="primary",
             callback_data=f"cat_{cat[:30]}"
         ))
     b.row(
-        InlineKeyboardButton(text="🔍 Kod bilan", callback_data="search_by_code"),
-        InlineKeyboardButton(text="🌟 Hammasi",   callback_data="cat_ALL"),
+        InlineKeyboardButton(text="🔍 Kod bilan", style="primary", callback_data="search_by_code"),
+        InlineKeyboardButton(text="🌟 Hammasi", style="primary",   callback_data="cat_ALL"),
     )
-    b.row(InlineKeyboardButton(text="🏠 Bosh sahifa", callback_data="main_menu"))
+    b.row(InlineKeyboardButton(text="🏠 Bosh sahifa", style="primary", callback_data="main_menu"))
     try:
         if edit: await msg.edit_text(text, reply_markup=b.as_markup())
         else:    await msg.answer(text, reply_markup=b.as_markup())
@@ -334,7 +334,7 @@ async def _show_cat_tests(msg, uid, cat_name, page=0, edit=False):
     ]
     if not tests:
         b = InlineKeyboardBuilder()
-        b.row(InlineKeyboardButton(text="⬅️ Fanlar", callback_data="back_to_cats"))
+        b.row(InlineKeyboardButton(text="⬅️ Fanlar", style="primary", callback_data="back_to_cats"))
         try: await msg.edit_text("📭 Bu fanda test yo'q.", reply_markup=b.as_markup())
         except TelegramBadRequest: pass
         return
@@ -366,18 +366,18 @@ async def _show_cat_tests(msg, uid, cat_name, page=0, edit=False):
             status = "▶️"
         text += f"{vis}{d_ico} <b>{t_t}</b>\n   📋{qc} | 👥{sc} | {status}\n\n"
         b.row(InlineKeyboardButton(
-            text=f"{'✅' if tid in solved_tids else '▶️'} {t_t[:25]}",
+            text=f"{'✅' if tid in solved_tids else '▶️'} {t_t[:25]}", style="primary",
             callback_data=f"view_test_{tid}"
         ))
 
     nav = []
     if page > 0:
-        nav.append(InlineKeyboardButton(text="◀️", callback_data=f"catp_{cat_name}_{page-1}"))
+        nav.append(InlineKeyboardButton(text="◀️", style="primary", callback_data=f"catp_{cat_name}_{page-1}"))
     if page < total-1:
-        nav.append(InlineKeyboardButton(text="▶️", callback_data=f"catp_{cat_name}_{page+1}"))
+        nav.append(InlineKeyboardButton(text="▶️", style="success", callback_data=f"catp_{cat_name}_{page+1}"))
     if nav: b.row(*nav)
-    b.row(InlineKeyboardButton(text="⬅️ Fanlar", callback_data="back_to_cats"))
-    b.row(InlineKeyboardButton(text="🏠 Menyu",   callback_data="main_menu"))
+    b.row(InlineKeyboardButton(text="⬅️ Fanlar", style="primary", callback_data="back_to_cats"))
+    b.row(InlineKeyboardButton(text="🏠 Menyu", style="primary",   callback_data="main_menu"))
     try:
         if edit: await msg.edit_text(text, reply_markup=b.as_markup())
         else:    await msg.answer(text, reply_markup=b.as_markup())
@@ -401,7 +401,7 @@ async def view_test(callback: CallbackQuery):
 async def search_by_code_cb(callback: CallbackQuery):
     await callback.answer()
     b = InlineKeyboardBuilder()
-    b.row(InlineKeyboardButton(text="⬅️ Orqaga", callback_data="back_to_cats"))
+    b.row(InlineKeyboardButton(text="⬅️ Orqaga", style="primary", callback_data="back_to_cats"))
     try:
         await callback.message.edit_text(
             "🔍 <b>TEST KODI BILAN QIDIRISH</b>\n\n"
@@ -452,9 +452,9 @@ async def start_inline_test(callback: CallbackQuery, state: FSMContext):
             from aiogram.utils.keyboard import InlineKeyboardBuilder
             from aiogram.types import InlineKeyboardButton
             _bld = InlineKeyboardBuilder()
-            _bld.row(InlineKeyboardButton(text="🌐 Web testni ochish", url=_web_url))
+            _bld.row(InlineKeyboardButton(text="🌐 Web testni ochish", style="primary", url=_web_url))
             _bld.row(InlineKeyboardButton(
-                text="📊 Quiz Poll o'rniga",
+                text="📊 Quiz Poll o'rniga", style="primary",
                 callback_data=f"start_poll_{tid}"
             ))
             _qc = _meta.get("question_count", 0)
@@ -489,7 +489,7 @@ async def start_inline_test(callback: CallbackQuery, state: FSMContext):
     if not can_start:
         from config import ADMIN_USERNAME
         b = InlineKeyboardBuilder()
-        b.row(InlineKeyboardButton(text="📩 Adminga murojat",
+        b.row(InlineKeyboardButton(text="📩 Adminga murojat", style="primary",
                                    url=f"https://t.me/{ADMIN_USERNAME}"))
         try:
             await callback.message.answer(reason, reply_markup=b.as_markup())
@@ -509,10 +509,10 @@ async def start_inline_test(callback: CallbackQuery, state: FSMContext):
         cur_total = len(d_cur.get("qs", []))
         b = InlineKeyboardBuilder()
         b.row(
-            InlineKeyboardButton(text="▶️ Davom etish",  callback_data="resume_inline"),
-            InlineKeyboardButton(text="🔄 Yangi test",   callback_data=f"force_start_{tid}"),
+            InlineKeyboardButton(text="▶️ Davom etish", style="success",  callback_data="resume_inline"),
+            InlineKeyboardButton(text="🔄 Yangi test", style="primary",   callback_data=f"force_start_{tid}"),
         )
-        b.row(InlineKeyboardButton(text="✅ Joriy testni yakunlash", callback_data="cancel_test"))
+        b.row(InlineKeyboardButton(text="✅ Joriy testni yakunlash", style="success", callback_data="cancel_test"))
         try:
             await callback.message.answer(
                 f"⚠️ <b>Faol test mavjud!</b>\n\n"
@@ -759,7 +759,7 @@ def _build_question_content(qs, idx, time_left=None):
     rem      = time_left if time_left is not None else QUESTION_SEC
     tbar     = _timer_bar(rem, QUESTION_SEC)
 
-    pause_btn = InlineKeyboardButton(text="⏸ Pauza", callback_data="inline_pause_menu")
+    pause_btn = InlineKeyboardButton(text="⏸ Pauza", style="primary", callback_data="inline_pause_menu")
     b = InlineKeyboardBuilder()
 
     if qtype in ("multiple_choice", "multi_select"):
@@ -782,7 +782,7 @@ def _build_question_content(qs, idx, time_left=None):
             f"   {tbar}⌛"
         )
         for l in letters:
-            b.add(InlineKeyboardButton(text=_cl(l), callback_data=f"ans_{l}"))
+            b.add(InlineKeyboardButton(text=_cl(l), style="primary", callback_data=f"ans_{l}"))
         b.adjust(len(letters))
         b.row(pause_btn)
 
@@ -795,8 +795,8 @@ def _build_question_content(qs, idx, time_left=None):
             f"   {tbar}⌛"
         )
         b.row(
-            InlineKeyboardButton(text="✅ Ha",   callback_data="ans_Ha"),
-            InlineKeyboardButton(text="❌ Yo'q", callback_data="ans_Yoq"),
+            InlineKeyboardButton(text="✅ Ha", style="success",   callback_data="ans_Ha"),
+            InlineKeyboardButton(text="❌ Yo'q", style="danger", callback_data="ans_Yoq"),
         )
         b.row(pause_btn)
 
@@ -809,7 +809,7 @@ def _build_question_content(qs, idx, time_left=None):
             f"▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱\n"
             f"   {tbar}⌛"
         )
-        b.row(InlineKeyboardButton(text="⏭ O'tkazish", callback_data="skip_q"))
+        b.row(InlineKeyboardButton(text="⏭ O'tkazish", style="primary", callback_data="skip_q"))
         b.row(pause_btn)
         return text, b.as_markup(), True
 
@@ -922,7 +922,7 @@ async def _question_timeout(bot, cid, state, uid, expected_idx, wait_sec):
             qtxt = re.sub(r'^\[\d+/\d+\]\s*', '', q.get("question", q.get("text",""))).strip()
 
             next_kb = InlineKeyboardBuilder()
-            next_kb.row(InlineKeyboardButton(text="➡️ Keyingi", callback_data="next_q_now"))
+            next_kb.row(InlineKeyboardButton(text="➡️ Keyingi", style="primary", callback_data="next_q_now"))
 
             # Timeout — strikethrough variantlar
             opts_t = ""
@@ -1018,7 +1018,7 @@ async def answer_cb(callback: CallbackQuery, state: FSMContext):
 
     # Javob natijasini edit qilib ko'rsatish + "Keyingi" tugma
     next_kb = InlineKeyboardBuilder()
-    next_kb.row(InlineKeyboardButton(text="➡️ Keyingi savol", callback_data="next_q_now"))
+    next_kb.row(InlineKeyboardButton(text="➡️ Keyingi savol", style="primary", callback_data="next_q_now"))
 
     # Variantlarni strikethrough/bold ko'rsatish
     opts_show = ""
@@ -1141,7 +1141,7 @@ async def text_answer_handler(message: Message, state: FSMContext):
     qtxt     = re.sub(r'^\[\d+/\d+\]\s*', '', q.get("question", q.get("text",""))).strip()
 
     next_kb = InlineKeyboardBuilder()
-    next_kb.row(InlineKeyboardButton(text="➡️ Keyingi savol", callback_data="next_q_now"))
+    next_kb.row(InlineKeyboardButton(text="➡️ Keyingi savol", style="primary", callback_data="next_q_now"))
 
     icon_ok  = "✅" if is_c else "❌"
     label_ok = "To'g'ri!" if is_c else "Noto'g'ri!"
@@ -1462,8 +1462,8 @@ async def ref_check_callback(callback: CallbackQuery):
         from aiogram.utils.keyboard import InlineKeyboardBuilder
         from aiogram.types import InlineKeyboardButton
         bld = InlineKeyboardBuilder()
-        bld.row(InlineKeyboardButton(text="🌐 Web testni ochish", url=_web_url))
-        bld.row(InlineKeyboardButton(text="📊 Quiz Poll", callback_data=f"start_poll_{tid}"))
+        bld.row(InlineKeyboardButton(text="🌐 Web testni ochish", style="primary", url=_web_url))
+        bld.row(InlineKeyboardButton(text="📊 Quiz Poll", style="primary", callback_data=f"start_poll_{tid}"))
         await callback.message.answer(
             f"✅ <b>Referal sharti bajarildi!</b>\n"
             f"📝 <b>{meta.get('title', tid)}</b>\n\n"

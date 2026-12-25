@@ -146,12 +146,12 @@ def _make_result(test: dict, bot_username: str, demo=False) -> InlineQueryResult
         )
         b = InlineKeyboardBuilder()
         b.row(
-            InlineKeyboardButton(text="🔍 Demo (Inline)", url=f"{base}?start=demo_{tid}"),
-            InlineKeyboardButton(text="🔍 Demo (Poll)",   url=f"{base}?start=demopoll_{tid}"),
+            InlineKeyboardButton(text="🔍 Demo (Inline)", style="primary", url=f"{base}?start=demo_{tid}"),
+            InlineKeyboardButton(text="🔍 Demo (Poll)", style="primary",   url=f"{base}?start=demopoll_{tid}"),
         )
         from config import ADMIN_USERNAME
         b.row(InlineKeyboardButton(
-            text="📩 To'liq test olish",
+            text="📩 To'liq test olish", style="primary",
             url=f"https://t.me/{ADMIN_USERNAME}"
         ))
         result_id = f"demo_{tid}"
@@ -176,16 +176,16 @@ def _make_result(test: dict, bot_username: str, demo=False) -> InlineQueryResult
             _WU = "https://clon-web-nine.vercel.app"  # eskirgan "quizmarkerbotweb" o'rniga to'g'irlandi
         b = InlineKeyboardBuilder()
         b.row(
-            InlineKeyboardButton(text="🌐 Web Test",  url=f"{base}?start=webtest_{tid}"),
-            InlineKeyboardButton(text="📊 Quiz Test", url=f"{base}?start=poll_{tid}"),
+            InlineKeyboardButton(text="🌐 Web Test", style="primary",  url=f"{base}?start=webtest_{tid}"),
+            InlineKeyboardButton(text="📊 Quiz Test", style="primary", url=f"{base}?start=poll_{tid}"),
         )
         b.row(
-            InlineKeyboardButton(text="👥 Guruhda Poll Test",
+            InlineKeyboardButton(text="👥 Guruhda Poll Test", style="primary",
                 url=f"https://t.me/{bot_username}?startgroup=gpoll_{tid}"),
         )
         b.row(
             InlineKeyboardButton(
-                text="📨 Testni ulashish",
+                text="📨 Testni ulashish", style="primary",
                 switch_inline_query=f"test_{tid}"
             )
         )

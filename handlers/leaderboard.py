@@ -33,7 +33,7 @@ async def daily_lb_cb(callback: CallbackQuery):
     for i,u in enumerate(users,1): text += f"{i}. <b>{u.get('name','?')}</b> — {u.get('score',0):g}% ({u.get('attempts',0)} test)\n"
     text += "\n📚 <b>TESTLAR TOP 20</b>\n"
     for i,t in enumerate(tests,1): text += f"{i}. <b>{t.get('title','?')}</b> — 👥{t.get('solves',0)} | ⭐{t.get('avg_score',0):g}%\n"
-    b=InlineKeyboardBuilder(); b.row(InlineKeyboardButton(text="👥 Kunlik guruh",callback_data="daily_group_leaderboard")); b.row(InlineKeyboardButton(text="⬅️ Asosiy reyting",callback_data="leaderboard")); b.row(InlineKeyboardButton(text="🏠 Menyu",callback_data="main_menu"))
+    b=InlineKeyboardBuilder(); b.row(InlineKeyboardButton(text="👥 Kunlik guruh", style="primary",callback_data="daily_group_leaderboard")); b.row(InlineKeyboardButton(text="⬅️ Asosiy reyting", style="primary",callback_data="leaderboard")); b.row(InlineKeyboardButton(text="🏠 Menyu", style="primary",callback_data="main_menu"))
     try: await callback.message.edit_text(text,reply_markup=b.as_markup())
     except TelegramBadRequest: await callback.message.answer(text,reply_markup=b.as_markup())
 
@@ -43,7 +43,7 @@ async def daily_group_lb_cb(callback: CallbackQuery):
     rows=get_daily_group_leaderboard(); left=daily_seconds_left(); h,rem=divmod(left,3600); m=rem//60
     text=f"👥 <b>KUNLIK GURUH REYTINGI</b>\n━━━━━━━━━━━━━━━━━━━━━━━━\n⏳ {h:02d}:{m:02d} qoldi\n\n"
     for i,u in enumerate(rows,1): text+=f"{i}. <b>{u.get('name','?')}</b> — {u.get('score',0):g}% ({u.get('correct',0)}/{u.get('total',0)})\n"
-    b=InlineKeyboardBuilder(); b.row(InlineKeyboardButton(text="⬅️ Kunlik reyting",callback_data="daily_leaderboard")); b.row(InlineKeyboardButton(text="🏆 Asosiy reyting",callback_data="leaderboard"))
+    b=InlineKeyboardBuilder(); b.row(InlineKeyboardButton(text="⬅️ Kunlik reyting", style="primary",callback_data="daily_leaderboard")); b.row(InlineKeyboardButton(text="🏆 Asosiy reyting", style="primary",callback_data="leaderboard"))
     try: await callback.message.edit_text(text,reply_markup=b.as_markup())
     except TelegramBadRequest: await callback.message.answer(text,reply_markup=b.as_markup())
 
@@ -77,8 +77,8 @@ async def _show_global_lb(msg, edit=False):
 
     if not leaders:
         text = "🏆 <b>REYTING</b>\n\nHali natijalar yo'q.\nBirinchi bo'lib test yeching! 🚀"
-        b.row(InlineKeyboardButton(text="📚 Testlarga o'tish", callback_data="go_tests"))
-        b.row(InlineKeyboardButton(text="🏠 Menyu", callback_data="main_menu"))
+        b.row(InlineKeyboardButton(text="📚 Testlarga o'tish", style="primary", callback_data="go_tests"))
+        b.row(InlineKeyboardButton(text="🏠 Menyu", style="primary", callback_data="main_menu"))
         try:
             if edit: await msg.edit_text(text, reply_markup=b.as_markup())
             else:    await msg.answer(text, reply_markup=b.as_markup())
@@ -96,10 +96,10 @@ async def _show_global_lb(msg, edit=False):
         bar    = "█" * filled + "░" * (10 - filled)
         text  += f"{medal} <b>{name}</b>\n   <code>[{bar}]</code> {avg}% | {total} test\n\n"
 
-    b.row(InlineKeyboardButton(text="📅 Kunlik reyting", callback_data="daily_leaderboard"))
-    b.row(InlineKeyboardButton(text="👥 Guruh reytingi", callback_data="group_leaderboard"))
-    b.row(InlineKeyboardButton(text="📋 Test reytinglari", callback_data="lb_tests_list"))
-    b.row(InlineKeyboardButton(text="🏠 Menyu", callback_data="main_menu"))
+    b.row(InlineKeyboardButton(text="📅 Kunlik reyting", style="primary", callback_data="daily_leaderboard"))
+    b.row(InlineKeyboardButton(text="👥 Guruh reytingi", style="primary", callback_data="group_leaderboard"))
+    b.row(InlineKeyboardButton(text="📋 Test reytinglari", style="primary", callback_data="lb_tests_list"))
+    b.row(InlineKeyboardButton(text="🏠 Menyu", style="primary", callback_data="main_menu"))
     try:
         if edit: await msg.edit_text(text, reply_markup=b.as_markup())
         else:    await msg.answer(text, reply_markup=b.as_markup())
@@ -121,8 +121,8 @@ async def _show_group_lb(msg, edit=False):
             f"📅 {today}\n\n"
             f"Bugun hali guruhda test yechilmagan."
         )
-        b.row(InlineKeyboardButton(text="⬅️ Global reyting", callback_data="leaderboard"))
-        b.row(InlineKeyboardButton(text="🏠 Menyu", callback_data="main_menu"))
+        b.row(InlineKeyboardButton(text="⬅️ Global reyting", style="primary", callback_data="leaderboard"))
+        b.row(InlineKeyboardButton(text="🏠 Menyu", style="primary", callback_data="main_menu"))
         try:
             if edit: await msg.edit_text(text, reply_markup=b.as_markup())
             else:    await msg.answer(text, reply_markup=b.as_markup())
@@ -142,8 +142,8 @@ async def _show_group_lb(msg, edit=False):
         bar    = "█" * filled + "░" * (10 - filled)
         text  += f"{medal} <b>{name}</b>\n   <code>[{bar}]</code> {score}% ({cor}/{tot})\n\n"
 
-    b.row(InlineKeyboardButton(text="⬅️ Global reyting", callback_data="leaderboard"))
-    b.row(InlineKeyboardButton(text="🏠 Menyu", callback_data="main_menu"))
+    b.row(InlineKeyboardButton(text="⬅️ Global reyting", style="primary", callback_data="leaderboard"))
+    b.row(InlineKeyboardButton(text="🏠 Menyu", style="primary", callback_data="main_menu"))
     try:
         if edit: await msg.edit_text(text, reply_markup=b.as_markup())
         else:    await msg.answer(text, reply_markup=b.as_markup())
@@ -165,8 +165,8 @@ async def lb_tests_list(callback: CallbackQuery):
         sc    = t.get("solve_count", 0)
         avg   = round(t.get("avg_score", 0), 1)
         text += f"{i}. <b>{title}</b>\n   👥{sc} marta | ⭐{avg}%\n\n"
-        b.row(InlineKeyboardButton(text=f"🏆 {title[:15]}", callback_data=f"lb_test_{tid}"))
-    b.row(InlineKeyboardButton(text="⬅️ Orqaga", callback_data="leaderboard"))
+        b.row(InlineKeyboardButton(text=f"🏆 {title[:15]}", style="primary", callback_data=f"lb_test_{tid}"))
+    b.row(InlineKeyboardButton(text="⬅️ Orqaga", style="primary", callback_data="leaderboard"))
     try: await callback.message.edit_text(text, reply_markup=b.as_markup())
     except TelegramBadRequest: await callback.message.answer(text, reply_markup=b.as_markup())
 
@@ -198,11 +198,11 @@ async def _show_test_lb(msg, tid, edit=False):
     b = InlineKeyboardBuilder()
     if meta:
         b.row(
-            InlineKeyboardButton(text="▶️ Boshlash",   callback_data=f"start_test_{tid}"),
-            InlineKeyboardButton(text="📊 Poll rejim", callback_data=f"start_poll_{tid}"),
+            InlineKeyboardButton(text="▶️ Boshlash", style="success",   callback_data=f"start_test_{tid}"),
+            InlineKeyboardButton(text="📊 Poll rejim", style="primary", callback_data=f"start_poll_{tid}"),
         )
-    b.row(InlineKeyboardButton(text="⬅️ Orqaga", callback_data="leaderboard"))
-    b.row(InlineKeyboardButton(text="🏠 Menyu",  callback_data="main_menu"))
+    b.row(InlineKeyboardButton(text="⬅️ Orqaga", style="primary", callback_data="leaderboard"))
+    b.row(InlineKeyboardButton(text="🏠 Menyu", style="primary",  callback_data="main_menu"))
     try:
         if edit: await msg.edit_text(text, reply_markup=b.as_markup())
         else:    await msg.answer(text, reply_markup=b.as_markup())
